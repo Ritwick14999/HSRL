@@ -9,7 +9,7 @@ Rules, fixed in ASSUMPTIONS.md D51 before running (paired by draw, 10 draws):
   SB better mean <= -0.010 and lower in >= 8/10 draws       SB worse  mean >= +0.010 and lower in <= 2/10
 A comparison with missing runs is reported as incomplete, never judged.
 
-Usage: python -I analysis/votes_check.py [--out results/mhist_votes_summary]
+Usage: python -I analysis/pseudo_votes_check.py [--out results/mhist_pseudo_votes_summary]
 """
 import argparse
 import sys
@@ -99,7 +99,7 @@ def same_preds(a_dir, b_dir, name):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/mhist_votes_summary")
+    ap.add_argument("--out", default="results/mhist_pseudo_votes_summary")
     out = ROOT / ap.parse_args().out
     out.mkdir(parents=True, exist_ok=True)
     lab = pd.read_csv(ROOT / "data/processed/mhist/labels_p10/patches.csv").set_index("patch_id")   # evaluation only

@@ -1,4 +1,4 @@
-# D56 night 2: the plan's open Gleason items (pre-registered readings)
+# D56: the plan's open Gleason items (pre-registered readings)
 
 Recorded before running in ASSUMPTIONS.md (D56). 15 pairs (3 folds × 5 seeds), final models, non-tie test patches. Rule: PASS = mean ≥ +1.0, higher in ≥ 12/15 pairs and in ≥ 2/3 fold means; WORSE = mean ≤ −1.0 with ≤ 3/15 higher. BA is primary; precision at 70% coverage is secondary.
 

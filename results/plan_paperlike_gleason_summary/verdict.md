@@ -1,4 +1,4 @@
-# D55 night 1: pre-registered readings
+# D55: pre-registered readings
 
 Recorded before running in ASSUMPTIONS.md (D55). Final models; votes of test and unlabelled images are used for evaluation only. Runs not yet finished show as 'incomplete'.
 

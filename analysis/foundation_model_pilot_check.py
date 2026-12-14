@@ -2,7 +2,7 @@
 EfficientNet-B2 features, 100 MHIST labelled draws, the same five heads (results/pilot_fm_mhist, results/pilot_in_mhist_d100).
 The pilots' own pre-registered criterion (interval losses vs the best baseline, >= +1 point in >= 80/100 draws) is in
 their report.md; this script adds the paired feature comparison and the paired head comparisons with 100 draws.
-Usage: python -I analysis/fm_check.py [--out results/pilot_fm_summary]
+Usage: python -I analysis/foundation_model_pilot_check.py [--out results/foundation_model_pilot_summary]
 """
 import argparse
 import sys
@@ -31,7 +31,7 @@ def paired(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/pilot_fm_summary")
+    ap.add_argument("--out", default="results/foundation_model_pilot_summary")
     out = ROOT / ap.parse_args().out
     out.mkdir(parents=True, exist_ok=True)
     R = {}

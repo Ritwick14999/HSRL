@@ -1,4 +1,4 @@
-"""D55 (night 1): the queued jobs are the pre-registered ones, their configs load, Stage I reuse is legal, and the new
+"""D55: the queued jobs are the pre-registered ones, their configs load, Stage I reuse is legal, and the new
 Gleason linkage seeds use exactly the settings of Batch 11's seeds 0-1."""
 import importlib.util
 from pathlib import Path
@@ -20,11 +20,11 @@ def cfg_of(job):
 
 
 def test_parts_registered_and_counts():
-    assert rq.NIGHT1_PARTS == ["paperlike", "linkage5", "gleason_drop", "night1_retry"]
-    assert all(p in rq.PARTS for p in rq.NIGHT1_PARTS)
-    assert rq.PART_LISTS["next"] == "NEXT_PARTS" and rq.PART_LISTS["night1"] == "NIGHT1_PARTS"
+    assert rq.PLAN_PAPERLIKE_GLEASON_PARTS == ["paperlike", "linkage5", "gleason_drop", "plan_paperlike_gleason_retry"]
+    assert all(p in rq.PARTS for p in rq.PLAN_PAPERLIKE_GLEASON_PARTS)
+    assert rq.PART_LISTS["next"] == "NEXT_PARTS" and rq.PART_LISTS["plan_paperlike_gleason"] == "PLAN_PAPERLIKE_GLEASON_PARTS"
     assert len(rq.paperlike_jobs()) == 25 and len(rq.linkage5_jobs()) == 27 and len(rq.gleason_drop_jobs()) == 30
-    names = [(j["root"], j["name"]) for j in rq.PARTS["night1_retry"][0]()]
+    names = [(j["root"], j["name"]) for j in rq.PARTS["plan_paperlike_gleason_retry"][0]()]
     assert len(names) == len(set(names)) == 82
 
 

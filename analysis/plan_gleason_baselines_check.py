@@ -1,11 +1,11 @@
-"""Pre-registered readings of D56 (night 2: the plan's §4 and §7 items still open on Gleason).
+"""Pre-registered readings of D56 (the plan's §4 and §7 items still open on Gleason).
 
-Same scoring and rule as D55 parts B-C (analysis/night1_check.py): non-tie test patches of each fold's held-out slides,
+Same scoring and rule as D55 parts B-C (analysis/plan_paperlike_gleason_check.py): non-tie test patches of each fold's held-out slides,
 15 pairs (folds 0-2 x seeds 0-4), paired by fold and seed. BA = balanced accuracy (primary). prec70 = pseudo-label
 precision of the Stage II model on the top 70% of the unlabelled pool (hidden labels, diagnostics only; secondary).
 Rule: PASS = mean >= +1.0, higher in >= 12/15 pairs and in >= 2/3 fold means. WORSE = mean <= -1.0 with <= 3/15 higher.
 Missing runs show as 'incomplete'; the script can be run at any time.
-Usage: python -I analysis/night2_check.py [--out results/night2_summary]
+Usage: python -I analysis/plan_gleason_baselines_check.py [--out results/plan_gleason_baselines_summary]
 """
 import argparse
 import sys
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analysis.aggregate_runs import md_table  # noqa: E402
-from night1_check import G_PAIRS, READERS, judge_gleason, score_gleason  # noqa: E402
+from plan_paperlike_gleason_check import G_PAIRS, READERS, judge_gleason, score_gleason  # noqa: E402
 
 NAMES = {"hsrl_soft": ("soft", "HSRL, soft Stage II (Batch 3)"),
          "supported_linked": ("gleason_ext", "supported ordering, linked votes (D45/D55)"),
@@ -56,7 +56,7 @@ def judge(t, m, a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/night2_summary")
+    ap.add_argument("--out", default="results/plan_gleason_baselines_summary")
     out = ROOT / ap.parse_args().out
     out.mkdir(parents=True, exist_ok=True)
     lab = pd.read_csv(ROOT / "data/processed/gleason/p512/labels_benign-drop/patches.csv",
@@ -67,7 +67,7 @@ def main():
             d = ROOT / "results" / root / f"f{f}s{s}_{c}"
             if (d / "metrics.json").exists():
                 rows.append({"cfg": c, "fold": f, "seed": s, **score_gleason(d, lab)})
-    md = ["# D56 night 2: the plan's open Gleason items (pre-registered readings)\n",
+    md = ["# D56: the plan's open Gleason items (pre-registered readings)\n",
           "Recorded before running in ASSUMPTIONS.md (D56). 15 pairs (3 folds × 5 seeds), final models, non-tie test "
           "patches. Rule: PASS = mean ≥ +1.0, higher in ≥ 12/15 pairs and in ≥ 2/3 fold means; WORSE = mean ≤ −1.0 with "
           "≤ 3/15 higher. BA is primary; precision at 70% coverage is secondary.\n"]

@@ -11,16 +11,16 @@
   results/logs/queue_next.log. Stop it with results/STOP (the current run finishes first) or by killing it (the
   interrupted run is redone). Running the same command again continues with the first unfinished run.
 
-- `--only night1` (D55) / `--only night2` (D56): the same for the parts of NIGHT1_PARTS / NIGHT2_PARTS, logged to
-  results/logs/queue_night1.log / queue_night2.log.
+- `--only plan_paperlike_gleason` (D55) / `--only plan_gleason_baselines` (D56): the same for the parts of PLAN_PAPERLIKE_GLEASON_PARTS / PLAN_GLEASON_BASELINES_PARTS, logged to
+  results/logs/queue_plan_paperlike_gleason.log / queue_plan_gleason_baselines.log.
 - `--only fixmatch_plus` (D57, additional experiment kept separate from the plan): the parts of FMPLUS_PARTS,
   logged to results/logs/queue_fixmatch_plus.log.
 - `--only votematch` (D59, additional experiment kept separate from the plan): the parts of VM_PARTS, logged to
   results/logs/queue_votematch.log.
-- `--only votematch_rs` (D61, additional experiment kept separate from the plan): the parts of VMRS_PARTS, logged to
-  results/logs/queue_votematch_rs.log.
+- `--only votematch_paperlike` (D61, additional experiment kept separate from the plan): the parts of VMRS_PARTS, logged to
+  results/logs/queue_votematch_paperlike.log.
 
-Usage: python -I scripts/run_queue.py [--only main|deviations|post|paperproto|plan|sampling|next|night1|night2|fixmatch_plus|votematch|votematch_rs] [--dry-run]
+Usage: python -I scripts/run_queue.py [--only main|deviations|post|paperproto|plan|sampling|next|plan_paperlike_gleason|plan_gleason_baselines|fixmatch_plus|votematch|votematch_paperlike] [--dry-run]
 """
 import argparse
 import csv
@@ -206,7 +206,7 @@ def paperproto_pre():
 
 
 def paperproto_post():
-    out = "results/mhist_paperproto_summary"
+    out = "results/mhist_paper_protocol_summary"
     pairs = ["hsrl_rs:supervised_rs", "hsrl_rs:no_stage1_rs", "hsrl_rs:triplet_rs",
              *[f"{c}_rs_tr:{c}_rs" for c in ABL], *[f"{c}_all10_tr:{c}_all10" for c in ABL if c != "hsrl"],
              "hsrl_all10_tr:no_stage1_all10_tr", "hsrl_all10_tr:triplet_all10_tr"]
@@ -214,7 +214,7 @@ def paperproto_post():
              "--root", "results/mhist_paperproto", "--out", out], "done": None},
             {"kind": "post", "name": "aggregate_paperproto", "cmd": [PY, "-I", "analysis/aggregate_runs.py", "--roots",
              "results/mhist_paperproto", "--out", out, "--pairs", *pairs], "done": None},
-            {"kind": "post", "name": "paperproto_check", "cmd": [PY, "-I", "analysis/paperproto_check.py"], "done": None}]
+            {"kind": "post", "name": "paper_protocol_check", "cmd": [PY, "-I", "analysis/paper_protocol_check.py"], "done": None}]
 
 
 # Batch 16 (D49): next steps of the extension plan on MHIST. 10 draws (seed = draw), soft Stage II targets, matched
@@ -273,7 +273,7 @@ def plan_post():
              "supervised_soft", *d45, *new, "--pairs", *pairs], "done": None},
             {"kind": "post", "name": "pseudo_coverage_mhist_plan", "cmd": [PY, "-I", "analysis/pseudo_coverage.py",
              "--roots", *roots, "--out", "results/mhist_plan_pseudo_coverage", "--pairs", *cov_pairs], "done": None},
-            {"kind": "post", "name": "plan_check", "cmd": [PY, "-I", "analysis/plan_check.py"], "done": None}]
+            {"kind": "post", "name": "plan_mhist_baselines_check", "cmd": [PY, "-I", "analysis/plan_mhist_baselines_check.py"], "done": None}]
 
 
 # Batch 17 (D50, amended before running): supported-order tuple sampling (plan §5), MHIST draws 0-9, soft Stage II.
@@ -294,7 +294,7 @@ def sampling_post():
              "sampled", "sampled_interval", "--pairs", *pairs], "done": None},
             {"kind": "post", "name": "pseudo_coverage_mhist_sampling", "cmd": [PY, "-I", "analysis/pseudo_coverage.py",
              "--roots", *roots, "--out", "results/mhist_sampling_pseudo_coverage", "--pairs", *pairs], "done": None},
-            {"kind": "post", "name": "plan_check", "cmd": [PY, "-I", "analysis/plan_check.py"], "done": None}]
+            {"kind": "post", "name": "plan_mhist_baselines_check", "cmd": [PY, "-I", "analysis/plan_mhist_baselines_check.py"], "done": None}]
 
 
 # Batch 18 (D51): vote-preserving Stage III ("pseudo-votes") on MHIST, draws 0-9 (seed = draw). Stage I is reused from
@@ -322,7 +322,7 @@ def votes_jobs():
 
 
 def votes_post():
-    return [{"kind": "post", "name": "votes_check", "cmd": [PY, "-I", "analysis/votes_check.py"], "done": None}]
+    return [{"kind": "post", "name": "pseudo_votes_check", "cmd": [PY, "-I", "analysis/pseudo_votes_check.py"], "done": None}]
 
 
 # "Next runs" (2026-11-10): parts in this order, run by `--only next` in one resumable process. A part is
@@ -341,7 +341,7 @@ def readers_jobs():
 
 
 def readers_post():
-    return [{"kind": "post", "name": "readers_check", "cmd": [PY, "-I", "analysis/readers_check.py"], "done": None}]
+    return [{"kind": "post", "name": "per_pathologist_check", "cmd": [PY, "-I", "analysis/per_pathologist_check.py"], "done": None}]
 
 
 # Batch 20 (D53): FixMatch with our backbone on MHIST draws 0-9 (seed = draw), configs/fixmatch_mhist.yaml.
@@ -366,10 +366,10 @@ def fm_pre():
 
 
 def fm_post():
-    return [{"kind": "post", "name": "fm_check", "cmd": [PY, "-I", "analysis/fm_check.py"], "done": None}]
+    return [{"kind": "post", "name": "foundation_model_pilot_check", "cmd": [PY, "-I", "analysis/foundation_model_pilot_check.py"], "done": None}]
 
 
-# Night 1 (D55, 2026-11-13), run by `--only night1`; parts in this order.
+# D55 (2026-11-13), run by `--only plan_paperlike_gleason`; parts in this order.
 # Part `paperlike`: the plan's losses and FixMatch on the paper-like MHIST protocol of D48 (random split, 10% of all
 # images labelled: labels_p10allrs), draws 0-4 (seed = draw). References already run: results/mhist_paperproto/
 # *_hsrl_rs and *_supervised_rs. hsrl_soft_rs reuses the Stage I of hsrl_rs (same draw, seed and Stage I settings).
@@ -406,11 +406,11 @@ def gleason_drop_jobs():
             for c, sel in (("drop_contradicted_linked", "not_contradicted"), ("drop_random_linked", "random_drop"))]
 
 
-def night1_post():
-    return [{"kind": "post", "name": "night1_check", "cmd": [PY, "-I", "analysis/night1_check.py"], "done": None}]
+def plan_paperlike_gleason_post():
+    return [{"kind": "post", "name": "plan_paperlike_gleason_check", "cmd": [PY, "-I", "analysis/plan_paperlike_gleason_check.py"], "done": None}]
 
 
-# Night 2 (D56, 2026-11-18): the plan's §4 and §7
+# D56 (2026-11-18): the plan's §4 and §7
 # items still open on Gleason, folds 0-2 x seeds 0-4, soft Stage II, `results/gleason_plan/`. Parts in priority order:
 # matched controls of supported ordering (is the gain the certificate, or just fewer hinges?), the §7 baselines
 # (agreement weighting, InML), the interval loss, then joint vs independent worst case (counts only: the joint loss
@@ -425,13 +425,13 @@ N2_CFGS = {"gleason_controls": {"supported_random_linked": (["stage1.loss=suppor
                              "joint_relax_counts": (["stage1.loss=joint", "stage1.joint_model=relax"], "counts_only")}}
 
 
-def night2_jobs(part):
+def plan_gleason_baselines_jobs(part):
     return [train_job("gleason_plan", f, s, c, [SOFT, *o, f"data.vote_mode={m}", f"data.vote_seed={s}"])
             for s in range(5) for f in range(3) for c, (o, m) in N2_CFGS[part].items()]
 
 
-def night2_post():
-    return [{"kind": "post", "name": "night2_check", "cmd": [PY, "-I", "analysis/night2_check.py"], "done": None}]
+def plan_gleason_baselines_post():
+    return [{"kind": "post", "name": "plan_gleason_baselines_check", "cmd": [PY, "-I", "analysis/plan_gleason_baselines_check.py"], "done": None}]
 
 
 # D57, ADDITIONAL EXPERIMENT kept separate from the extension plan (2026-11-27): FixMatch+, `results/fixmatch_plus/`, run by `--only fixmatch_plus`.
@@ -492,17 +492,17 @@ def votematch_post():
 
 PARTS = {"votes": (votes_jobs, list, votes_post), "readers": (readers_jobs, list, readers_post),
          "fixmatch": (fixmatch_jobs, list, fixmatch_post), "fm_pilot": (list, fm_pre, fm_post),
-         "paperlike": (paperlike_jobs, list, night1_post), "linkage5": (linkage5_jobs, list, night1_post),
-         "gleason_drop": (gleason_drop_jobs, list, night1_post)}
+         "paperlike": (paperlike_jobs, list, plan_paperlike_gleason_post), "linkage5": (linkage5_jobs, list, plan_paperlike_gleason_post),
+         "gleason_drop": (gleason_drop_jobs, list, plan_paperlike_gleason_post)}
 PARTS["votes_retry"] = PARTS["votes"]       # second pass: reruns any run that failed (e.g. f0s0_pv_all, 2026-11-11)
 PARTS["retry_all"] = (lambda: votes_jobs() + readers_jobs() + fixmatch_jobs(), list,
                       lambda: votes_post() + readers_post() + fixmatch_post())
 NEXT_PARTS = ["votes", "votes_retry", "readers", "fm_pilot", "fixmatch", "retry_all"]
-PARTS["night1_retry"] = (lambda: paperlike_jobs() + linkage5_jobs() + gleason_drop_jobs(), list, night1_post)
-NIGHT1_PARTS = ["paperlike", "linkage5", "gleason_drop", "night1_retry"]
-PARTS.update({k: ((lambda k=k: night2_jobs(k)), list, night2_post) for k in N2_CFGS})
-PARTS["night2_retry"] = (lambda: [j for k in N2_CFGS for j in night2_jobs(k)], list, night2_post)
-NIGHT2_PARTS = [*N2_CFGS, "night2_retry"]
+PARTS["plan_paperlike_gleason_retry"] = (lambda: paperlike_jobs() + linkage5_jobs() + gleason_drop_jobs(), list, plan_paperlike_gleason_post)
+PLAN_PAPERLIKE_GLEASON_PARTS = ["paperlike", "linkage5", "gleason_drop", "plan_paperlike_gleason_retry"]
+PARTS.update({k: ((lambda k=k: plan_gleason_baselines_jobs(k)), list, plan_gleason_baselines_post) for k in N2_CFGS})
+PARTS["plan_gleason_baselines_retry"] = (lambda: [j for k in N2_CFGS for j in plan_gleason_baselines_jobs(k)], list, plan_gleason_baselines_post)
+PLAN_GLEASON_BASELINES_PARTS = [*N2_CFGS, "plan_gleason_baselines_retry"]
 PARTS.update({"fmplus_select": (fmplus_select_jobs, list, fmplus_select_post),
               "fmplus_confirm": (fmplus_confirm_jobs, list, fmplus_post),
               "fmplus_select_retry": (fmplus_select_jobs, list, fmplus_select_post),   # reruns failed runs, reselects
@@ -513,27 +513,27 @@ PARTS.update({"votematch": (votematch_jobs, list, votematch_post),
 VM_PARTS = ["votematch", "votematch_retry"]
 
 # D61 ADDITIONAL EXPERIMENT, kept separate from the extension plan (2026-12-11): VoteMatch with soft votes (D59's vm_soft) on the paper-like protocol (random split, 10% of
-# all images labelled), draws 0-4, seed = draw, `results/votematch/`, run by `--only votematch_rs`. The baseline is D57's
+# all images labelled), draws 0-4, seed = draw, `results/votematch/`, run by `--only votematch_paperlike`. The baseline is D57's
 # own paper-like FixMatch+ runs (results/fixmatch_plus/f{k}s{k}_fm_ema_cos_da_long_rs): same config, draws and seeds;
-# only fixmatch.targets differs. Readings: analysis/votematch_rs_check.py.
+# only fixmatch.targets differs. Readings: analysis/votematch_paperlike_check.py.
 VMRS_CFGS = {"vm_soft_rs": [*VM_CFGS["vm_soft"], LP]}
 
 
-def votematch_rs_jobs():
+def votematch_paperlike_jobs():
     return [train_job("votematch", k, k, c, o, config=VM_CONFIG) for k in range(5) for c, o in VMRS_CFGS.items()]
 
 
-def votematch_rs_post():
-    return [{"kind": "post", "name": "votematch_rs_check", "cmd": [PY, "-I", "analysis/votematch_rs_check.py"],
+def votematch_paperlike_post():
+    return [{"kind": "post", "name": "votematch_paperlike_check", "cmd": [PY, "-I", "analysis/votematch_paperlike_check.py"],
              "done": None}]
 
 
-PARTS.update({"votematch_rs": (votematch_rs_jobs, list, votematch_rs_post),
-              "votematch_rs_retry": (votematch_rs_jobs, list, votematch_rs_post)})   # second pass reruns any failed run
-VMRS_PARTS = ["votematch_rs", "votematch_rs_retry"]
-PART_LISTS = {"next": "NEXT_PARTS", "night1": "NIGHT1_PARTS", "night2": "NIGHT2_PARTS",
+PARTS.update({"votematch_paperlike": (votematch_paperlike_jobs, list, votematch_paperlike_post),
+              "votematch_paperlike_retry": (votematch_paperlike_jobs, list, votematch_paperlike_post)})   # second pass reruns any failed run
+VMRS_PARTS = ["votematch_paperlike", "votematch_paperlike_retry"]
+PART_LISTS = {"next": "NEXT_PARTS", "plan_paperlike_gleason": "PLAN_PAPERLIKE_GLEASON_PARTS", "plan_gleason_baselines": "PLAN_GLEASON_BASELINES_PARTS",
               "fixmatch_plus": "FMPLUS_PARTS", "votematch": "VM_PARTS",
-              "votematch_rs": "VMRS_PARTS"}     # --only <key>: the parts of that list
+              "votematch_paperlike": "VMRS_PARTS"}     # --only <key>: the parts of that list
 
 
 def pre_jobs():
@@ -849,7 +849,7 @@ def load_defs():
 
 
 def run_next(args):
-    """`--only next` / `--only night1`: the parts of NEXT_PARTS / NIGHT1_PARTS (PART_LISTS) in order. Stop with
+    """`--only next` / `--only plan_paperlike_gleason`: the parts of NEXT_PARTS / PLAN_PAPERLIKE_GLEASON_PARTS (PART_LISTS) in order. Stop with
     results/STOP (the current run finishes first) or by killing the process (the interrupted run is redone); rerun the
     same command to continue. Finished runs are skipped."""
     lst = PART_LISTS[args.only]
@@ -910,11 +910,11 @@ def execute(queue, pre, post, args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", choices=["main", "deviations", "post", "paperproto", "plan", "sampling", "next", "night1", "night2",
-                                           "fixmatch_plus", "votematch", "votematch_rs"],
+    ap.add_argument("--only", choices=["main", "deviations", "post", "paperproto", "plan", "sampling", "next", "plan_paperlike_gleason", "plan_gleason_baselines",
+                                           "fixmatch_plus", "votematch", "votematch_paperlike"],
                     help="paperproto: only Batch 15 (D48) with its own pre and post jobs; plan: only Batch 16 (D49); "
                          "sampling: only Batch 17 (D50); next: the parts of NEXT_PARTS in order (Batch 18 onwards); "
-                         "night1 / night2: the parts of NIGHT1_PARTS / NIGHT2_PARTS in order (D55 / D56); "
+                         "plan_paperlike_gleason / plan_gleason_baselines: the parts of PLAN_PAPERLIKE_GLEASON_PARTS / PLAN_GLEASON_BASELINES_PARTS in order (D55 / D56); "
                          "fixmatch_plus: the parts of FMPLUS_PARTS in order (D57, additional experiment)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--stop-after", metavar="HH:MM", help="start no training job after this clock time (same day); "

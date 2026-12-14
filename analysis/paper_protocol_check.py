@@ -25,7 +25,7 @@ Secondary: paired differences (HSRL - w/o Stage I, HSRL - triplet, supervised 10
 against the paper's (+5.0, +2.8, -0.2, not reported); macro F1; share of test images pseudo-labelled in C; checks that
 Stage I and Stage II are unchanged by the transductive pool.
 
-Usage: python -I analysis/paperproto_check.py   (writes results/mhist_paperproto_summary/verdict.md)
+Usage: python -I analysis/paper_protocol_check.py   (writes results/mhist_paper_protocol_summary/verdict.md)
 """
 import hashlib
 import json
@@ -37,7 +37,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 R = ROOT / "results"
-OUT = R / "mhist_paperproto_summary"
+OUT = R / "mhist_paper_protocol_summary"
 DRAWS = range(5)
 TOL = 2.0
 PAPER = {"hsrl": 86.18, "no_stage1": 81.17, "triplet": 83.42, "sup100": 86.0}

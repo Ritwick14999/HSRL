@@ -69,3 +69,7 @@ results/queue_status.csv
 # one-off batch launchers (scripts/run_queue.py runs everything)
 scripts/run_fold0.sh
 scripts/run_overnight.sh
+# local helpers: pause/resume/status shortcuts, the one-off D61->D62 chain, slide figures
+scripts/*.bat
+scripts/chain_d61_d62.py
+analysis/presentation_figures.py

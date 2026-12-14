@@ -36,13 +36,13 @@ def mhist_official():
 
 
 def paperlike():
-    d = pd.read_csv(R / "night1_summary" / "paperlike_per_draw.csv")
+    d = pd.read_csv(R / "plan_paperlike_gleason_summary" / "paperlike_per_draw.csv")
     return d.pivot(index="draw", columns="cfg", values="bal")
 
 
 def gleason(metric="bal"):
-    a = pd.read_csv(R / "night2_summary" / "gleason_plan_per_run.csv")
-    b = pd.read_csv(R / "night1_summary" / "gleason_per_run.csv")
+    a = pd.read_csv(R / "plan_gleason_baselines_summary" / "gleason_plan_per_run.csv")
+    b = pd.read_csv(R / "plan_paperlike_gleason_summary" / "gleason_per_run.csv")
     d = pd.concat([a, b]).drop_duplicates(["cfg", "fold", "seed"])
     return d.pivot_table(index=["fold", "seed"], columns="cfg", values=metric)
 
@@ -198,7 +198,7 @@ def main():
 
 
 def paperlike_acc():
-    d = pd.read_csv(R / "night1_summary" / "paperlike_per_draw.csv")
+    d = pd.read_csv(R / "plan_paperlike_gleason_summary" / "paperlike_per_draw.csv")
     return d.pivot(index="draw", columns="cfg", values="acc")
 
 

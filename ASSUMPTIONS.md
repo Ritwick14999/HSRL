@@ -501,7 +501,7 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
     Secondary as in D45.
 - **D48 Can any protocol reproduce the paper's MHIST numbers? (diagnostic; user go-ahead 2026-11-06, "we can spend a
   night on this one"; recorded before running).** Batch 15, `results/mhist_paperproto/`, reading in
-  `analysis/paperproto_check.py` → `results/mhist_paperproto_summary/verdict.md`.
+  `analysis/paper_protocol_check.py` → `results/mhist_paper_protocol_summary/verdict.md`.
   - Why: the professor asked us to treat the paper's numbers as the baseline. Ours are about 8.6 points lower at 10%
     labels (§12), and no single protocol change tested so far closes that (§12.6, §12.10). This batch tests combinations,
     judged against the paper's whole MHIST table, not one number. Choosing a setting because it scores well on the test
@@ -551,7 +551,7 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
     rule 3 as written above, which judges the 10% table. The per-run numbers are unchanged.
 - **D49 Next steps of the extension plan on MHIST (user go-ahead 2026-11-09: "carry out the next steps of the plan on
   mhist ... start the run when i will tell you to"; recorded before running).** Batch 16, `results/mhist_plan/`,
-  `scripts/run_queue.py --only plan`. Readings: `analysis/plan_check.py` → `results/mhist_plan_summary/verdict.md`.
+  `scripts/run_queue.py --only plan`. Readings: `analysis/plan_mhist_baselines_check.py` → `results/mhist_plan_summary/verdict.md`.
   - Why: the plan's §5–§7 still had open items on MHIST after D45–D47:
     - the agreement-weighting baseline and the closest published probabilistic-label baseline (§7);
     - the term-2 decision ("retain it as a separate regulariser and ablate it, or replace", §5);
@@ -674,7 +674,7 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
     - The votes-only term-2 check in §12.16 is exploratory and was not pre-registered.
 - **D51 Vote-preserving Stage III, "pseudo-votes", on MHIST (user go-ahead 2026-11-10: "start the next runs, you have
   my permission"; recorded before running).** Batch 18, `results/mhist_votes/`, `scripts/run_queue.py --only next`.
-  Readings: `analysis/votes_check.py` → `results/mhist_votes_summary/verdict.md`.
+  Readings: `analysis/pseudo_votes_check.py` → `results/mhist_pseudo_votes_summary/verdict.md`.
   - Why (from saved runs, no training; 2026-11-10):
     - HSRL's Stage III uses hard labels for the labelled images and hard pseudo-labels above τ = 0.85.
     - After it, the model follows the pathologists' vote share less closely than plain supervised training with soft
@@ -744,8 +744,8 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
     settings; nothing else changes. No heavy job runs beside the queue from now on.
 - **D52 Reader models on Gleason, real vs shuffled reader identities (user go-ahead 2026-11-10, item 3 of the next runs;
   recorded before running).** Batch 19, `results/gleason_readers/`, part `readers` of `scripts/run_queue.py --only next`.
-  Code: `hsrl/readers.py` (`method=reader_heads`), `configs/readers_gleason.yaml`. Readings: `analysis/readers_check.py`
-  → `results/gleason_readers_summary/verdict.md`.
+  Code: `hsrl/readers.py` (`method=reader_heads`), `configs/readers_gleason.yaml`. Readings: `analysis/per_pathologist_check.py`
+  → `results/gleason_per_pathologist_summary/verdict.md`.
   - Why:
     - Every vote-aware Stage I loss used reader identity only through pairwise agreement between images, and real
       identities did no better than shuffled ones (§9, §12.12).
@@ -759,7 +759,7 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
     - `bias`: one shared linear output s(x), and per pathologist a scale and a bias: logit_r = a_r · s(x) + b_r
       (initialised at a = 1, b = 0).
     - Loss: for each labelled patch, the mean binary cross-entropy over the pathologists who labelled it.
-    - Tying every pathologist to one output gives exactly soft-label training (`tests/test_readers_d52.py`). So
+    - Tying every pathologist to one output gives exactly soft-label training (`tests/test_per_pathologist_d52.py`). So
       `results/soft/*_supervised_soft` is the matched baseline: same patches, schedule, seed and batch order.
   - Prediction, using no reader information about the test patch: the mean of the pathologists' predicted G4/5
     probabilities, over the pathologists with at least one labelled vote. Each pathologist's prediction is saved too
@@ -826,8 +826,8 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
 - **D54 Frozen pathology foundation-model features on 100 MHIST draws (EXPLORATORY PILOT; user go-ahead 2026-11-10,
   item 2; recorded before running).** Part `fm_pilot`. Configs `configs/pilot_fm_mhist.yaml` (Phikon) and
   `configs/pilot_in_mhist_d100.yaml` (ImageNet reference). Code: `hsrl/pilot_frozen.py` with the new
-  `features_model` option. Readings: each pilot's `report.md` and `analysis/fm_check.py` →
-  `results/pilot_fm_summary/verdict.md`.
+  `features_model` option. Readings: each pilot's `report.md` and `analysis/foundation_model_pilot_check.py` →
+  `results/foundation_model_pilot_summary/verdict.md`.
   - Why:
     - The counts-only interval loss passed its pilot criterion on frozen ImageNet features (§12.7), not on fine-tuned
       features (§12.9).
@@ -881,11 +881,11 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
   - Diagnostic after D54 (not pre-registered, for the report's caveat only): a standardised logistic probe on all
     training labels gives Phikon 79.7 and ImageNet features 79.3 balanced accuracy. The pilot's 10% gap is therefore
     reported as confounded by feature scale (raw SD 1.75 against 0.34).
-- **D55 Night 1: the plan on the paper-like MHIST protocol, and the plan's open Gleason items (user go-ahead 2026-11-13:
+- **D55: the plan on the paper-like MHIST protocol, and the plan's open Gleason items (user go-ahead 2026-11-13:
   "queue the 1 to 3, dont start the run now, just prepapre the code and stuff"; recorded before running).** Parts
-  `paperlike`, `linkage5`, `gleason_drop` (then `night1_retry`) of `scripts/run_queue.py --only night1`; log
-  `results/logs/queue_night1.log`. Readings: `analysis/night1_check.py` → `results/night1_summary/verdict.md`.
-  Tests: `tests/test_night1_d55.py`. Prepared only: the queue starts when the user says so.
+  `paperlike`, `linkage5`, `gleason_drop` (then `plan_paperlike_gleason_retry`) of `scripts/run_queue.py --only plan_paperlike_gleason`; log
+  `results/logs/queue_plan_paperlike_gleason.log`. Readings: `analysis/plan_paperlike_gleason_check.py` → `results/plan_paperlike_gleason_summary/verdict.md`.
+  Tests: `tests/test_plan_paperlike_gleason_d55.py`. Prepared only: the queue starts when the user says so.
   - Why: the professor set the paper's 86.18% (HSRL, MHIST, 10% labelled) as the baseline to beat (2026-11-12). Our
     plan results so far are on the official split (our protocol), where HSRL itself scores 77.6% accuracy. D48's
     closest paper-like protocol (random split, 10% of all images labelled, `labels_p10allrs`) gives HSRL 83.8%. Two
@@ -935,11 +935,11 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
     `linkage5` about 3.3 h (27 × ~440 s, Batch 11). Part `gleason_drop` about 3.75 h (30 × ~450 s). Total about 10 h.
     Parts run in this order, so a shorter window still leaves complete parts; `--stop-after HH:MM` or `results/STOP`
     stops cleanly and the same command resumes.
-- **D56 Night 2: the plan's §4 and §7 items still open on Gleason (user 2026-11-18: "until we get the author split and
+- **D56: the plan's §4 and §7 items still open on Gleason (user 2026-11-18: "until we get the author split and
   gpu access, is there anything we should run now?? write the script for the same, just do not run anything yet";
   recorded before running).** Parts `gleason_controls`, `gleason_baselines`, `gleason_interval`, `gleason_joint` (then
-  `night2_retry`) of `scripts/run_queue.py --only night2`; `results/gleason_plan/`; log `results/logs/queue_night2.log`.
-  Readings: `analysis/night2_check.py` → `results/night2_summary/verdict.md`. Tests: `tests/test_night2_d56.py`.
+  `plan_gleason_baselines_retry`) of `scripts/run_queue.py --only plan_gleason_baselines`; `results/gleason_plan/`; log `results/logs/queue_plan_gleason_baselines.log`.
+  Readings: `analysis/plan_gleason_baselines_check.py` → `results/plan_gleason_baselines_summary/verdict.md`. Tests: `tests/test_plan_gleason_baselines_d56.py`.
   Prepared only: the queue starts when the user says so.
   - Why: none of this depends on the authors' split or on a larger GPU. On Gleason (the only dataset with real reader
     links) the plan's comparison table has only HSRL, supported ordering (3 vote modes) and contradicted-constraint
@@ -976,7 +976,7 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
     4. Joint compatibility matters only if `joint_relax_counts` − `worstcase_counts` passes.
     - About 12 judged BA comparisons plus their precision rows. At roughly 1% false passes each (D46), about 0.1–0.2
       false passes are expected.
-  - Runtime (RTX 5050, settings as night 1, peak ≈ 2.4 GB of 8; thermal guard off since 2026-11-14): night 1's
+  - Runtime (RTX 5050, settings as D55, peak ≈ 2.4 GB of 8; thermal guard off since 2026-11-14): D55's
     Gleason runs took 415 s on average (369–498 s). The joint relaxation adds a small CPU solve per tuple; on MHIST it
     was no slower than the other losses (213 s against 233 s). Estimate per part: controls 3.5 h, baselines 3.5 h,
     interval 1.7 h, joint about 3.7 h. Total about 12.4 h for 105 runs. Parts run in this order, so a shorter night
@@ -1218,9 +1218,9 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
 - **D61 ADDITIONAL EXPERIMENT, kept separate from the extension plan: VoteMatch (soft votes) on the paper-like MHIST
   protocol (user 2026-12-11: "write the script for these, do not run them until i say so"; recorded before running;
   started by the user 2026-12-12: "start the votematch run now, and after it is done, start the next peterson as
-  well"; run 01:01–03:05 via `scripts/chain_d61_d62.py`).** `scripts/run_queue.py --only votematch_rs` (parts `votematch_rs`, `votematch_rs_retry`);
-  runs `results/votematch/f{k}s{k}_vm_soft_rs`; readings `analysis/votematch_rs_check.py` →
-  `results/votematch_rs_summary/`; log `results/logs/queue_votematch_rs.log`; tests `tests/test_d61_d62.py`.
+  well"; run 01:01–03:05 via `scripts/chain_d61_d62.py`).** `scripts/run_queue.py --only votematch_paperlike` (parts `votematch_paperlike`, `votematch_paperlike_retry`);
+  runs `results/votematch/f{k}s{k}_vm_soft_rs`; readings `analysis/votematch_paperlike_check.py` →
+  `results/votematch_paperlike_summary/`; log `results/logs/queue_votematch_paperlike.log`; tests `tests/test_votematch_paperlike_robustness_d61_d62.py`.
   - Why: FixMatch+ reaches 86.43% accuracy on the paper-like protocol (D57), level with the paper's 86.18%. On the
     official split, training it on vote shares (D59 vm_soft) gave +1.73 accuracy (8/10) and +1.79 balanced accuracy
     (7/10). If that gain carries over, VoteMatch would clear 86.18% by a visible margin; if not, it is reported as is.
@@ -1252,7 +1252,7 @@ No `mhist_tuple_census.py` was provided, so the census is written from scratch (
   a Peterson-style test (user 2026-12-11: "write the script for these, do not run them until i say so"; recorded
   before running; started by the user 2026-12-12 after D61 in the same chain; run 03:06–03:19).** `analysis/robustness_check.py` (`--examples`, `--infer`, readings);
   predictions `results/robustness/` (gitignored: it holds a cache of corrupted MHIST test images and example images),
-  readings `results/robustness_summary/`; tests `tests/test_d61_d62.py`.
+  readings `results/robustness_summary/`; tests `tests/test_votematch_paperlike_robustness_d61_d62.py`.
   - Why: Peterson et al. (ICCV 2019) report that training on the human vote distribution makes models more robust under
     distribution shift. We cited them but never tested that part.
   - Caveat fixed in advance: the shifts are synthetic changes of the test images. They are not images from another

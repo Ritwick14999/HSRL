@@ -13,7 +13,7 @@ labelled targets differ: vote shares instead of majority labels).
   uncertainty for flagging 4-3 images, predicted SSA share; FixMatch and HSRL (paper settings) on the same draws; exact
   two-sided sign-test p for every paired reading.
 Test votes are used only to score.
-Usage: python -I analysis/votematch_rs_check.py [--out results/votematch_rs_summary]
+Usage: python -I analysis/votematch_paperlike_check.py [--out results/votematch_paperlike_summary]
 """
 import argparse
 import sys
@@ -99,7 +99,7 @@ def paper_reading(R):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/votematch_rs_summary")
+    ap.add_argument("--out", default="results/votematch_paperlike_summary")
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")

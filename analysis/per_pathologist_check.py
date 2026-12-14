@@ -2,7 +2,7 @@
 
 From saved final test predictions (non-tie test patches of each fold's held-out slides) and the released test votes,
 which are used for evaluation only. Paired with the soft-label supervised run of the same fold and seed (Batch 3),
-which is the reader model with every pathologist tied to one output (tests/test_readers_d52.py).
+which is the reader model with every pathologist tied to one output (tests/test_per_pathologist_d52.py).
   BA   balanced accuracy against the majority label (points)
   SB   soft Brier: mean squared difference between the predicted G4/5 probability and the G4/5 vote share q
   RLL  per-reader log loss: mean binary cross-entropy of each pathologist's predicted vote against that pathologist's
@@ -12,7 +12,7 @@ Rules (15 pairs: 3 folds x 5 seeds), fixed in ASSUMPTIONS.md D52 before running:
   BA PASS     mean >= +1.0, higher in >= 12/15 pairs, fold means positive in >= 2/3 folds
   SB BETTER   mean <= -0.010, lower in >= 12/15 pairs
   RLL BETTER  lower in >= 12/15 pairs and in all 3 fold means
-Usage: python -I analysis/readers_check.py [--out results/gleason_readers_summary]
+Usage: python -I analysis/per_pathologist_check.py [--out results/gleason_per_pathologist_summary]
 """
 import argparse
 import json
@@ -90,7 +90,7 @@ def judge(t, a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/gleason_readers_summary")
+    ap.add_argument("--out", default="results/gleason_per_pathologist_summary")
     out = ROOT / ap.parse_args().out
     out.mkdir(parents=True, exist_ok=True)
     lab = pd.read_csv(ROOT / "data/processed/gleason/p512/labels_benign-drop/patches.csv",

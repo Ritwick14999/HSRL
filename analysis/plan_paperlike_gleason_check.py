@@ -1,4 +1,4 @@
-"""Pre-registered readings of D55 (night 1: paper-like MHIST protocol, Gleason linkage to 5 seeds, Gleason contradicted
+"""Pre-registered readings of D55 (paper-like MHIST protocol, Gleason linkage to 5 seeds, Gleason contradicted
 constraints with real reader links).
 
 From saved final test predictions and the released labels / votes (evaluation only). Missing runs are reported as
@@ -13,7 +13,7 @@ Part B, Gleason linkage (supported ordering with linked / permuted / counts-only
 Part C, Gleason contradicted constraints (plan §6). Primary: pseudo-label precision at 70% coverage of the unlabelled
   pool (hidden labels, diagnostics only), drop_contradicted_linked vs hsrl_soft AND vs drop_random_linked, Gleason rule.
   BA by the same rule alongside; drop_contradicted_linked - supported_linked reported.
-Usage: python -I analysis/night1_check.py [--out results/night1_summary]
+Usage: python -I analysis/plan_paperlike_gleason_check.py [--out results/plan_paperlike_gleason_summary]
 """
 import argparse
 import sys
@@ -128,10 +128,10 @@ def tables(R, keys, index):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results/night1_summary")
+    ap.add_argument("--out", default="results/plan_paperlike_gleason_summary")
     out = ROOT / ap.parse_args().out
     out.mkdir(parents=True, exist_ok=True)
-    md = ["# D55 night 1: pre-registered readings\n",
+    md = ["# D55: pre-registered readings\n",
           "Recorded before running in ASSUMPTIONS.md (D55). Final models; votes of test and unlabelled images are used for "
           "evaluation only. Runs not yet finished show as 'incomplete'.\n"]
 

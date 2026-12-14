@@ -1,4 +1,4 @@
-"""D56 (night 2): the queued Gleason jobs are the pre-registered ones, they share every setting with the matched
+"""D56: the queued Gleason jobs are the pre-registered ones, they share every setting with the matched
 reference except the Stage I loss, and every new loss runs (forward + backward, CPU) on real Gleason labelled votes."""
 import importlib.util
 from pathlib import Path
@@ -19,7 +19,7 @@ from hsrl.losses import build_structural_loss  # noqa: E402
 from hsrl.mining import mine_tuples  # noqa: E402
 from hsrl.utils import load_config  # noqa: E402
 
-ALL = [j for k in rq.N2_CFGS for j in rq.night2_jobs(k)]
+ALL = [j for k in rq.N2_CFGS for j in rq.plan_gleason_baselines_jobs(k)]
 DATA = ROOT / "data/processed/gleason/p512/labels_benign-drop"
 REF = ROOT / "results/gleason_ext/f0s0_supported_linked/config.yaml"
 
@@ -29,12 +29,12 @@ def cfg_of(job):
 
 
 def test_parts_and_counts():
-    assert rq.NIGHT2_PARTS == ["gleason_controls", "gleason_baselines", "gleason_interval", "gleason_joint", "night2_retry"]
-    assert rq.PART_LISTS["night2"] == "NIGHT2_PARTS" and all(p in rq.PARTS for p in rq.NIGHT2_PARTS)
-    assert [len(rq.night2_jobs(k)) for k in rq.N2_CFGS] == [30, 30, 15, 30]
+    assert rq.PLAN_GLEASON_BASELINES_PARTS == ["gleason_controls", "gleason_baselines", "gleason_interval", "gleason_joint", "plan_gleason_baselines_retry"]
+    assert rq.PART_LISTS["plan_gleason_baselines"] == "PLAN_GLEASON_BASELINES_PARTS" and all(p in rq.PARTS for p in rq.PLAN_GLEASON_BASELINES_PARTS)
+    assert [len(rq.plan_gleason_baselines_jobs(k)) for k in rq.N2_CFGS] == [30, 30, 15, 30]
     names = [j["name"] for j in ALL]
     assert len(names) == len(set(names)) == 105
-    assert len(rq.PARTS["night2_retry"][0]()) == 105
+    assert len(rq.PARTS["plan_gleason_baselines_retry"][0]()) == 105
     assert {(c["data"]["fold"], c["seed"]) for c in map(cfg_of, ALL)} == {(f, s) for f in range(3) for s in range(5)}
 
 

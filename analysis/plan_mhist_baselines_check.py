@@ -6,7 +6,7 @@ training), paired on the same draw. Rule (as D46): mean difference >= +1.0 point
 Pseudo-label precision at equal coverage is read from results/mhist_plan_pseudo_coverage/per_run.csv (hidden labels of
 the unlabelled pool: evaluation only).
 
-Usage: python -I analysis/plan_check.py [--out results/mhist_plan_summary]
+Usage: python -I analysis/plan_mhist_baselines_check.py [--out results/mhist_plan_summary]
 """
 import argparse
 import json

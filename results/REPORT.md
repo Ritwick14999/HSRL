@@ -1242,7 +1242,7 @@ The professor asked us to use the paper's numbers as the baseline. §12.6 and §
 time, and none closed the gap. This batch tests combinations, judged against the paper's whole 10% table (HSRL, w/o
 Stage I, triplet only), not the headline alone. The conditions and the pass rule were fixed in D48 before running.
 Batch 15 has 60 new runs (`results/mhist_paperproto/`). Supervised 100% and some A_off runs are reused after checking
-that their splits are identical. Verdict: `results/mhist_paperproto_summary/verdict.md`.
+that their splits are identical. Verdict: `results/mhist_paper_protocol_summary/verdict.md`.
 
 - **A**: 10% of *all* 3,152 images labelled (315). This is one reading of the paper's text, which does not say 10% of
   what. `_rs` uses the D43 random split; `_off` uses the official split.
@@ -1319,7 +1319,7 @@ Batch 16 (110 runs, none failed; `results/mhist_plan/`) covers what plan §5–�
 Setup and checking:
 - Ten draws, soft Stage II targets, everything else as D45.
 - Definitions and readings were fixed in D49 before running.
-- Readings by `analysis/plan_check.py` → `results/mhist_plan_summary/verdict.md`.
+- Readings by `analysis/plan_mhist_baselines_check.py` → `results/mhist_plan_summary/verdict.md`.
 - All 185 runs used were re-scored from their saved test predictions; the largest difference is 0.005 points.
 - Precision at 70% coverage was recomputed from the saved pool predictions; it is identical.
 
@@ -1507,7 +1507,7 @@ Setup and checking:
 - Ten draws. Stage I is reused from each draw's HSRL or interval run, so every HSRL-based run differs from its
   reference in Stage III only. Stage II test predictions are identical to the reference in 70/70 runs, and the
   supervised stage of the `supsoft` runs in 20/20.
-- Readings by `analysis/votes_check.py` → `results/mhist_votes_summary/verdict.md`, rules fixed in D51.
+- Readings by `analysis/pseudo_votes_check.py` → `results/mhist_pseudo_votes_summary/verdict.md`, rules fixed in D51.
 - All 160 new runs of Batches 18–20 re-score from their saved predictions to within 0.00005 of `metrics.json`. The
   headline differences were recomputed by a second script.
 
@@ -1572,7 +1572,7 @@ Instead of one output for the vote share, the model predicts each pathologist's 
 - Matched baseline: soft-label supervised training with the same schedule, patches, seed and batch order. It is this
   model with every pathologist tied to one output.
 - Shuffled identities: votes reassigned within each patch, redrawn per seed.
-- Readings by `analysis/readers_check.py` → `results/gleason_readers_summary/verdict.md`.
+- Readings by `analysis/per_pathologist_check.py` → `results/gleason_per_pathologist_summary/verdict.md`.
 
 | model | identities | BA | acc | acc split-vote | Brier | SB | per-reader log loss |
 |---|---|---|---|---|---|---|---|
@@ -1668,7 +1668,7 @@ the main ones), one seed each. Two feature sets:
   login and were not used.
 - ImageNet EfficientNet-B2 as reference.
 
-Results in `results/pilot_fm_mhist/`, `results/pilot_in_mhist_d100/` and `results/pilot_fm_summary/verdict.md`. All
+Results in `results/pilot_fm_mhist/`, `results/pilot_in_mhist_d100/` and `results/foundation_model_pilot_summary/verdict.md`. All
 1,000 saved prediction sets re-score exactly.
 
 | features | linear probe, hard | linear probe, soft | HSRL terms 1+3 head | interval head | worst-case head |
@@ -2066,7 +2066,7 @@ here, in ASSUMPTIONS D59 and on pages or slides headed "Additional experiment".
 ## 18. Post-hoc views of the professor's plan (D60 part A; no training, plan runs only)
 
 > Chosen on 2026-12-11, after every result was known, for the final presentation: descriptive, not pre-registered. The
-> verdicts of §12.12–12.16 and the night 1 / night 2 summaries stay the verdicts. Tables in
+> verdicts of §12.12–12.16 and the D55 / D56 summaries stay the verdicts. Tables in
 > [plan_forest_summary/report.md](plan_forest_summary/report.md); recorded in [ASSUMPTIONS.md](../ASSUMPTIONS.md) D60.
 > No FixMatch, FixMatch+ or VoteMatch file is read. p = two-sided exact sign test over paired draws or runs (ties
 > dropped); 95% intervals are paired t-intervals and optimistic (one MHIST test set; three Gleason test-slide sets).
@@ -2091,9 +2091,9 @@ the smallest possible p is 0.0625.
 
 | comparison | where | Δ | higher | p | pass rule |
 |---|---|---|---|---|---|
-| supported (counts only) − HSRL soft | Gleason, 15 runs | +2.02 | 12/15 | 0.035 | PASS (night 1) |
-| interval − HSRL, paper settings | paper-like, 5 draws | +1.77 | 5/5 | 0.062 | PASS (night 1) |
-| supported − HSRL, paper settings | paper-like, 5 draws | +1.44 | 4/5 | 0.375 | PASS (night 1) |
+| supported (counts only) − HSRL soft | Gleason, 15 runs | +2.02 | 12/15 | 0.035 | PASS (D55) |
+| interval − HSRL, paper settings | paper-like, 5 draws | +1.77 | 5/5 | 0.062 | PASS (D55) |
+| supported − HSRL, paper settings | paper-like, 5 draws | +1.44 | 4/5 | 0.375 | PASS (D55) |
 | supported − supervised soft | MHIST official, 10 draws | +1.62 | 9/10 | 0.021 | descriptive |
 | pseudo-label precision at 70% coverage, supported − HSRL soft | Gleason, 15 runs | +2.47 | 13/15 | 0.007 | descriptive |
 | the same, interval − HSRL soft | Gleason, 15 runs | +2.66 | 12/15 | 0.035 | descriptive |
@@ -2158,8 +2158,8 @@ them. Reported only here, in ASSUMPTIONS D60 and on slides headed "Additional ex
 ## 20. ADDITIONAL EXPERIMENT (not part of the professor's plan): VoteMatch on the paper-like protocol (D61)
 
 > **Separate from the professor's plan** (SEPARATION RULE). Pre-registered in [ASSUMPTIONS.md](../ASSUMPTIONS.md) D61
-> before any run. Tables in [votematch_rs_summary/verdict.md](votematch_rs_summary/verdict.md) and
-> [votematch_rs_summary/per_draw.csv](votematch_rs_summary/per_draw.csv). Run 2026-12-12 01:01–03:05; 5/5 runs, each
+> before any run. Tables in [votematch_paperlike_summary/verdict.md](votematch_paperlike_summary/verdict.md) and
+> [votematch_paperlike_summary/per_draw.csv](votematch_paperlike_summary/per_draw.csv). Run 2026-12-12 01:01–03:05; 5/5 runs, each
 > the full 3,600 steps. The summary matches every run's own `metrics.json` exactly.
 
 **What was tested.** §17's vm_soft (FixMatch+ trained towards the labelled images' vote shares) on the paper-like
@@ -2191,9 +2191,9 @@ Paired with §15's paper-like FixMatch+ on the same draws and seeds; only the la
 - **Not established and not claimed:** that VoteMatch is more accurate than FixMatch+, or that it beats the paper's
   86.18% (a different test set).
 
-**Separation.** Code: the `votematch_rs` parts of `scripts/run_queue.py`, `analysis/votematch_rs_check.py`,
-`scripts/chain_d61_d62.py`, `tests/test_d61_d62.py`. Results only in `results/votematch/*_vm_soft_rs` and
-`results/votematch_rs_summary/`; no plan summary reads them. Reported only here, in ASSUMPTIONS D61 and on slides
+**Separation.** Code: the `votematch_paperlike` parts of `scripts/run_queue.py`, `analysis/votematch_paperlike_check.py`,
+`scripts/chain_d61_d62.py`, `tests/test_votematch_paperlike_robustness_d61_d62.py`. Results only in `results/votematch/*_vm_soft_rs` and
+`results/votematch_paperlike_summary/`; no plan summary reads them. Reported only here, in ASSUMPTIONS D61 and on slides
 headed "Additional experiment".
 
 ---
@@ -2255,7 +2255,7 @@ and in both secondary pairs).
 - In Peterson's terms: confirmed for calibration (NLL) on these shifts, not for accuracy. A test on images from a
   second hospital would be needed for the clinical claim.
 
-**Separation.** Code: `analysis/robustness_check.py`, `scripts/chain_d61_d62.py`, `tests/test_d61_d62.py`.
+**Separation.** Code: `analysis/robustness_check.py`, `scripts/chain_d61_d62.py`, `tests/test_votematch_paperlike_robustness_d61_d62.py`.
 Predictions only in `results/robustness/` (gitignored: it holds a cache of corrupted MHIST images); readings in
 `results/robustness_summary/`. No plan summary reads them. Reported only here, in ASSUMPTIONS D62 and on slides headed
 "Additional analysis".

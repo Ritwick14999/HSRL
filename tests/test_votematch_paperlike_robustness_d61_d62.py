@@ -22,7 +22,7 @@ def _load(name, rel):
 
 rq = _load("rq_d61", "scripts/run_queue.py")
 rob = _load("rob_d62", "analysis/robustness_check.py")
-vmrs = _load("vmrs_d61", "analysis/votematch_rs_check.py")
+vmrs = _load("vmrs_d61", "analysis/votematch_paperlike_check.py")
 
 
 def _flat(d, p=""):
@@ -33,23 +33,23 @@ def _flat(d, p=""):
 
 
 # ------------------------------------------------------------------------------------------------ D61
-def test_votematch_rs_jobs():
-    jobs = rq.votematch_rs_jobs()
+def test_votematch_paperlike_jobs():
+    jobs = rq.votematch_paperlike_jobs()
     assert [j["name"] for j in jobs] == [f"f{k}s{k}_vm_soft_rs" for k in range(5)]
     for k, j in enumerate(jobs):
         assert j["root"] == "votematch" and j["config"] == "configs/votematch_mhist.yaml"
         assert {"fixmatch.targets=soft", "data.labelled_pct=10allrs", f"seed={k}", f"data.fold={k}"} <= set(j["args"])
         assert not any("uncertain_weight" in a for a in j["args"])                  # vm_soft: the term stays off
-    assert rq.PART_LISTS["votematch_rs"] == "VMRS_PARTS" and rq.VMRS_PARTS == ["votematch_rs", "votematch_rs_retry"]
+    assert rq.PART_LISTS["votematch_paperlike"] == "VMRS_PARTS" and rq.VMRS_PARTS == ["votematch_paperlike", "votematch_paperlike_retry"]
     assert not any(j["root"] != "votematch" for j in jobs)                          # nothing in a plan folder
 
 
-def test_votematch_rs_differs_from_fixmatch_plus_rs_only_in_targets():
+def test_votematch_paperlike_differs_from_fixmatch_plus_rs_only_in_targets():
     saved = ROOT / "results/fixmatch_plus/f0s0_fm_ema_cos_da_long_rs/config.yaml"
     if not saved.exists():
         pytest.skip("D57 run folder not present")
     from hsrl.utils import load_config
-    a = _flat(load_config(ROOT / "configs/votematch_mhist.yaml", rq.votematch_rs_jobs()[0]["args"]))
+    a = _flat(load_config(ROOT / "configs/votematch_mhist.yaml", rq.votematch_paperlike_jobs()[0]["args"]))
     b = _flat(yaml.safe_load(open(saved)))
     diff = {k for k in set(a) | set(b) if a.get(k, "<none>") != b.get(k, "<none>")}
     assert diff == {"fixmatch.targets", "fixmatch.uncertain_weight", "results_root", "run_name"}
@@ -66,7 +66,7 @@ def test_paper_reading_words():
     assert vmrs.paper_reading(mk([87.0, 87.0, 87.0, 87.0, np.nan]))[0] == "incomplete"
 
 
-def test_votematch_rs_rule():
+def test_votematch_paperlike_rule():
     R = pd.DataFrame([{"method": m, "draw": k, "acc": 85.0 + (1.2 if m == "vm_soft_rs" and k < 4 else 0)}
                       for m in ("vm_soft_rs", "fixmatch_plus_rs") for k in range(5)])
     r = vmrs.reading(R, "vm_soft_rs", "fixmatch_plus_rs", "acc", "V1")
