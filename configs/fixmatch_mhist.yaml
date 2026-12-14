@@ -1,0 +1,21 @@
+# FixMatch baseline on MHIST (D53): our backbone, splits, augmentation and evaluation; Sohn et al. (2020) settings
+# where they fit our setup (see ASSUMPTIONS.md D53). Everything not set here comes from configs/mhist.yaml.
+base: configs/mhist.yaml
+method: fixmatch
+fixmatch:
+  steps: 1800                 # D53 rule: largest multiple of 100 with a run <= 15 min (smoke: 0.45 s per step, 68 s overhead)
+  batch_size: 32              # labelled images per step (as all our runs)
+  mu: 1                       # D53 rule: mu = 2 peaked at 6.52 GB (> 6.5 GB), so mu = 1 (4.44 GB). FixMatch default 7 does not fit
+  tau: 0.95                   # FixMatch default
+  lambda_u: 1.0               # FixMatch default
+  lr: 1.0e-4                  # AdamW, constant: as our supervised baseline
+  weight_decay: 1.0e-4
+  targets: hard               # labelled targets: hard majority labels (as FixMatch)
+  randaugment_ops: 2          # FixMatch / RandAugment: 2 random operations
+  randaugment_magnitude: 10   # torchvision default
+  erase_p: 1.0                # Cutout on every strong view
+  erase_scale: [0.02, 0.25]
+  log_every: 50
+eval:
+  splits: [val, test]
+  save_embeddings: false

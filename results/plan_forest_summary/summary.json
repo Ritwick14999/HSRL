@@ -1,0 +1,15 @@
+{
+ "pathologist_reference": 78.125,
+ "panel_means": {
+  "hsrl": 76.7261,
+  "hsrl_soft": 76.5916,
+  "supported": 77.8389,
+  "interval": 78.1971,
+  "supervised_soft": 77.6707
+ },
+ "coverage90_means": {
+  "hsrl_soft": 74.1231,
+  "supported": 77.5101,
+  "interval": 77.257
+ }
+}

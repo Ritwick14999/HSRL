@@ -1,0 +1,13 @@
+setting,unit,method,baseline,method_mean,baseline_mean,n,mean,ci_lo,ci_hi,higher,lower,ties,sign_p
+"MHIST, official split",10 draws,supported,"HSRL, soft Stage II (plan's matched baseline)",77.819000,76.798000,10,1.021000,-0.225348,2.267348,7,3,0,0.343750
+"MHIST, official split",10 draws,supported,"HSRL, paper settings",77.819000,74.727000,10,3.092000,1.189205,4.994795,10,0,0,0.001953
+"MHIST, official split",10 draws,interval,"HSRL, soft Stage II (plan's matched baseline)",77.960000,76.798000,10,1.162000,-0.267592,2.591592,6,4,0,0.753906
+"MHIST, official split",10 draws,interval,"HSRL, paper settings",77.960000,74.727000,10,3.233000,1.491841,4.974159,10,0,0,0.001953
+"MHIST, paper-like protocol",5 draws,supported,"HSRL, soft Stage II (plan's matched baseline)",81.555480,81.186520,5,0.368960,-2.391896,3.129816,3,2,0,1.000000
+"MHIST, paper-like protocol",5 draws,supported,"HSRL, paper settings",81.555480,80.116720,5,1.438760,-1.173189,4.050709,4,1,0,0.375000
+"MHIST, paper-like protocol",5 draws,interval,"HSRL, soft Stage II (plan's matched baseline)",81.885660,81.186520,5,0.699140,-0.741998,2.140278,3,2,0,1.000000
+"MHIST, paper-like protocol",5 draws,interval,"HSRL, paper settings",81.885660,80.116720,5,1.768940,0.584327,2.953553,5,0,0,0.062500
+Gleason2019,15 runs,supported,"HSRL, soft Stage II (plan's matched baseline)",77.708707,76.227588,15,1.481119,0.339992,2.622245,11,4,0,0.118469
+Gleason2019,15 runs,supported,"HSRL, paper settings",77.708707,77.330000,15,0.378707,-0.732143,1.489556,9,6,0,0.607239
+Gleason2019,15 runs,interval,"HSRL, soft Stage II (plan's matched baseline)",77.270116,76.227588,15,1.042528,-0.513666,2.598722,10,5,0,0.301758
+Gleason2019,15 runs,interval,"HSRL, paper settings",77.270116,77.330000,15,-0.059884,-1.331537,1.211769,6,9,0,0.607239

@@ -1,0 +1,9 @@
+# D57 additional experiment ("FixMatch+"), separate from the extension plan. Same as D53's FixMatch
+# (configs/fixmatch_mhist.yaml) with the three new options written out at their OFF values, so this file alone
+# reproduces D53. The candidates switch them on by command-line overrides (scripts/run_queue.py, FMPLUS_CFGS).
+base: configs/fixmatch_mhist.yaml
+fixmatch:
+  ema_decay: 0.0            # > 0: evaluate an exponential moving average of the weights (FixMatch paper: 0.999)
+  schedule: constant        # cosine: lr * cos(7 pi k / 16 K) (FixMatch paper)
+  dist_align: false         # true: distribution alignment to the labelled images' mean vote share
+  dist_align_window: 32     # batches in the running mean of the weak-view predictions

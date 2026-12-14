@@ -1,0 +1,11 @@
+claim,metric,where,n,mean,ci_lo,ci_hi,higher,lower,ties,sign_p
+supported - supervised_soft,balanced accuracy,"MHIST official, 10 draws",10,1.625000,0.539965,2.710035,9,1,0,0.021484
+interval - supervised_soft,balanced accuracy,"MHIST official, 10 draws",10,1.766000,0.672555,2.859445,7,3,0,0.343750
+supported_counts - hsrl_soft,balanced accuracy,"Gleason, 15 runs",15,2.019489,0.501453,3.537525,12,3,0,0.035156
+supported_rs - hsrl_rs,balanced accuracy,"MHIST paper-like, 5 draws",5,1.438760,-1.173189,4.050709,4,1,0,0.375000
+interval_rs - hsrl_rs,balanced accuracy,"MHIST paper-like, 5 draws",5,1.768940,0.584327,2.953553,5,0,0,0.062500
+supported_rs - hsrl_rs,accuracy,"MHIST paper-like, 5 draws",5,0.593680,-0.474957,1.662317,4,1,0,0.375000
+supported_linked - hsrl_soft,pseudo-label precision at 70% coverage,"Gleason, 15 runs",15,2.465992,1.219175,3.712809,13,2,0,0.007385
+interval_linked - hsrl_soft,pseudo-label precision at 70% coverage,"Gleason, 15 runs",15,2.659137,1.095557,4.222717,12,3,0,0.035156
+supported - hsrl_soft,coverage at 90% pseudo-label precision,"MHIST official, 10 draws",10,3.387004,1.316854,5.457154,8,2,0,0.109375
+interval - hsrl_soft,coverage at 90% pseudo-label precision,"MHIST official, 10 draws",10,3.133985,0.350999,5.916971,8,2,0,0.109375

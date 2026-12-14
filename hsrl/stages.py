@@ -34,6 +34,8 @@ class Ctx:
         self.log = csv.DictWriter(self.log_f, LOG_FIELDS)
         self.log.writeheader()
         self.global_step = 0
+        from .thermal import make_guard     # thermal-aware execution: pauses only, never changes a result
+        self.thermal = make_guard(cfg, log_path=run_dir / "thermal_log.csv")
 
     def autocast(self):
         return torch.autocast("cuda", dtype=self.amp_dtype or torch.float32, enabled=self.amp_dtype is not None
@@ -44,6 +46,7 @@ class Ctx:
 
     def close(self):
         self.log_f.close()
+        self.thermal.close()
 
 
 def _seed_worker(worker_id):
@@ -85,6 +88,13 @@ def hard_or_soft_targets(df, mode, n_classes):
         q = df["q"].to_numpy(dtype=np.float32)
         return np.stack([1 - q, q], 1)
     raise ValueError(mode)
+
+
+def release_cuda_cache():
+    """Return PyTorch's cached, unused GPU memory to the driver between stages. No tensor in use is touched, so results
+    are unchanged (checked by byte-identical reruns)."""
+    if torch.cuda.is_available() and torch.cuda.is_initialized():
+        torch.cuda.empty_cache()
 
 
 # --------------------------------------------------------------------------------------------- Stage I
@@ -150,7 +160,7 @@ def stage1(ctx, model, monitor=None):
             if votes is not None:
                 meta.update(tuple_votes(votes, b["idx"].numpy(), tuples, ctx.device), gen=select_gen)
             loss, lg = loss_fn(z, tuples, meta)
-            for k in (k for k in lg if k.startswith(("cert", "kept", "margin"))):
+            for k in (k for k in lg if k.startswith(("cert", "kept", "margin", "enf"))):   # enf: InML (D49)
                 sel_stats.setdefault(k, []).append(lg[k].cpu())
             opt.zero_grad(set_to_none=True)
             loss.backward()
@@ -176,6 +186,7 @@ def stage1(ctx, model, monitor=None):
                 df[fields].to_csv(tuple_path, mode="w" if first else "a", header=first, index=False)
                 first = False
             ctx.global_step += 1
+            ctx.thermal.step("stage1")
         cat = {k: torch.cat(v) for k, v in acc_stats.items()}
         ts = {**{f"mean_{k}": cat[k].mean().item() for k in ("d_ap", "d_an", "d_nc", "d_ac")},
               **{f"frac_{k}_active": (cat[k] > 0).float().mean().item() for k in ("t1", "t2", "t3")},
@@ -219,6 +230,7 @@ def stage2(ctx, model, epoch_hook=None):
             n += len(x)
             ctx.write_log(stage="stage2", epoch=ep, step=ctx.global_step, loss=loss.item(), lr=c["lr"])
             ctx.global_step += 1
+            ctx.thermal.step("stage2")
         history.append({"epoch": ep, "loss": float(np.mean(losses)), "train_acc": correct / n, "sec": time.time() - t0})
         print(f"[stage2] epoch {ep} loss {history[-1]['loss']:.4f} acc {correct / n:.3f}", flush=True)
         if epoch_hook:
@@ -239,6 +251,7 @@ def predict(ctx, model, df, batch_size=128, embeddings=False, stream=9):
         probs.append(F.softmax(model.classify(feats), 1).cpu())
         if embeddings:
             zs.append(model.embed(feats).cpu())
+        ctx.thermal.step("predict")
     probs = torch.cat(probs).numpy()
     out = pd.DataFrame({"patch_id": df.patch_id.to_numpy(), **{f"prob_{k}": probs[:, k] for k in range(probs.shape[1])}})
     return (out, torch.cat(zs).numpy()) if embeddings else out
@@ -256,20 +269,35 @@ def pseudo_label(ctx, model, round_idx):
     return pr
 
 
+def soft_pseudo_targets(acc, K, temperature=1.0):
+    """D51 "pseudo-votes": the predicting model's class probabilities as soft targets for accepted pool images,
+    optionally sharpened (p^(1/T), renormalised; T = 1 leaves them unchanged). No labels or votes of the pool are read."""
+    P = acc[[f"prob_{k}" for k in range(K)]].to_numpy(np.float64)
+    if temperature != 1.0:
+        P = P ** (1.0 / temperature)
+    return (P / P.sum(1, keepdims=True)).astype(np.float32)
+
+
 def stage3(ctx, model, epoch_hook=None):
     c = ctx.cfg["stage3"]
     K = ctx.data.n_classes
     lab = ctx.data.labelled
     lab_t = hard_or_soft_targets(lab, c.get("labelled_targets", "hard"), K)
+    pseudo_mode = c.get("pseudo_targets", "hard")       # hard = Eq. 10 (default) | soft = pseudo-votes (D51)
+    if pseudo_mode not in ("hard", "soft"):
+        raise ValueError(f"stage3.pseudo_targets={pseudo_mode}")
     set_trainable(model, f=True, g=True, h=True)
     opt = _adamw(model.parameters(), c)
     history, dl = [], None
     for ep in range(c["epochs"]):
         if ep == 0 or c.get("refresh_every_epoch", False):
             pr = pseudo_label(ctx, model, ep)
-            acc = ctx.data.unlabelled.merge(pr[pr.accepted == 1][["patch_id", "pseudo"]], on="patch_id")
+            cols = ["patch_id", "pseudo"] + ([f"prob_{k}" for k in range(K)] if pseudo_mode == "soft" else [])
+            acc = ctx.data.unlabelled.merge(pr[pr.accepted == 1][cols], on="patch_id")
             df = pd.concat([lab[["patch_id", "path"]], acc[["patch_id", "path"]]], ignore_index=True)
-            tgt = np.concatenate([lab_t, np.eye(K, dtype=np.float32)[acc.pseudo.to_numpy()]])
+            pseudo_t = (soft_pseudo_targets(acc, K, c.get("pseudo_temperature", 1.0)) if pseudo_mode == "soft"
+                        else np.eye(K, dtype=np.float32)[acc.pseudo.to_numpy()])
+            tgt = np.concatenate([lab_t, pseudo_t])
             hard = np.concatenate([lab.label.clip(lower=0).to_numpy(), acc.pseudo.to_numpy()])
             dl = make_loader(ctx, df, train=True, batch_size=c["batch_size"], targets=hard, soft=tgt, shuffle=True,
                              stream=3 + ep)
@@ -289,6 +317,7 @@ def stage3(ctx, model, epoch_hook=None):
             losses.append(loss.item())
             ctx.write_log(stage="stage3", epoch=ep, step=ctx.global_step, loss=loss.item(), lr=c["lr"])
             ctx.global_step += 1
+            ctx.thermal.step("stage3")
         history.append({"epoch": ep, "loss": float(np.mean(losses)), "n_pseudo": n_acc,
                         "pseudo_coverage": n_acc / len(ctx.data.unlabelled), "sec": time.time() - t0})
         print(f"[stage3] epoch {ep} loss {history[-1]['loss']:.4f} ({history[-1]['sec']:.1f}s)", flush=True)
@@ -322,6 +351,7 @@ def supervised(ctx, model, epoch_hook=None):
             losses.append(loss.item())
             ctx.write_log(stage="supervised", epoch=ep, step=ctx.global_step, loss=loss.item(), lr=c["lr"])
             ctx.global_step += 1
+            ctx.thermal.step("supervised")
         history.append({"epoch": ep, "loss": float(np.mean(losses)), "sec": time.time() - t0})
         print(f"[supervised] epoch {ep} loss {history[-1]['loss']:.4f}", flush=True)
         if epoch_hook:

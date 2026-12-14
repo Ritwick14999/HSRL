@@ -64,6 +64,7 @@ class CollapseMonitor:
             with self.ctx.autocast():
                 feats = model.features(b["image"].to(self.ctx.device, non_blocking=True))
             zs.append(model.embed(feats))
+            self.ctx.thermal.step("monitor")
         return torch.cat(zs)
 
     def __call__(self, epoch, model, tuple_stats):
@@ -87,6 +88,10 @@ class CollapseMonitor:
 
 STAGE1_DATA_KEYS = ("dataset", "processed_root", "tile_size", "benign_rule", "exclude_readers", "fold", "vote_mode",
                     "vote_seed", "include_ties", "subset", "labelled_pct")
+
+# Methods that live in their own module (imported only when selected, so no other method loads them). A module gives
+# build_model(cfg, data) and run(ctx, model, metrics, hook, evaluate_stage). D52: reader models; D53: FixMatch.
+EXTRA_METHODS = {"reader_heads": "hsrl.readers", "fixmatch": "hsrl.fixmatch"}
 
 
 def reuse_stage1(cfg, src, model, run_dir, device):
@@ -160,7 +165,13 @@ def main():
     data = load_dataset(cfg["data"])
     if cfg["data"].get("subset"):
         data = subset_data(data, cfg["data"]["subset"], cfg["seed"])
-    model = HSRLNet(n_classes=data.n_classes, **cfg["model"]).to(device)
+    plugin = None
+    if cfg["method"] in EXTRA_METHODS:
+        import importlib
+        plugin = importlib.import_module(EXTRA_METHODS[cfg["method"]])
+        model = plugin.build_model(cfg, data).to(device)
+    else:
+        model = HSRLNet(n_classes=data.n_classes, **cfg["model"]).to(device)
     metrics = {"run_dir": str(run_dir), "dataset": data.name, "data": data.summary(), "params": param_counts(model),
                "env": {"torch": torch.__version__, "cuda": torch.version.cuda, "timm": timm.__version__,
                        "gpu": torch.cuda.get_device_name() if device.type == "cuda" else None}}
@@ -179,8 +190,10 @@ def main():
                 torch.save(model.state_dict(), run_dir / "model_stage1.pt")
             else:
                 print("[stage1] skipped (ablation: classifier on ImageNet features)", flush=True)
+            stages.release_cuda_cache()
             metrics["stage2"] = stages.stage2(ctx, model, epoch_hook=hook)
             evaluate_stage(ctx, model, "stage2", metrics)
+            stages.release_cuda_cache()
             metrics["stage3"] = stages.stage3(ctx, model, epoch_hook=hook)
             evaluate_stage(ctx, model, "stage3", metrics, embeddings=cfg["eval"].get("save_embeddings", True))
             # Stage III diagnostics against hidden labels (after training; evaluation only)
@@ -196,9 +209,20 @@ def main():
         elif cfg["method"] == "supervised":
             metrics["supervised"] = stages.supervised(ctx, model, epoch_hook=hook)
             evaluate_stage(ctx, model, "supervised", metrics, embeddings=cfg["eval"].get("save_embeddings", True))
+            if cfg["supervised"].get("then_stage3", False):   # D51: Stage III self-training from the supervised model
+                stages.release_cuda_cache()
+                metrics["stage3"] = stages.stage3(ctx, model, epoch_hook=hook)
+                evaluate_stage(ctx, model, "stage3", metrics, embeddings=cfg["eval"].get("save_embeddings", True))
+                unl_labels = data.eval_labels("unlabelled")     # hidden labels: evaluation only, after training
+                metrics["pseudo_label_diagnostics"] = {
+                    p.stem: pseudo_label_diagnostics(pd.read_csv(p), unl_labels, cfg["stage3"]["tau"])
+                    for p in sorted(run_dir.glob("pseudo_labels_round*.csv"))}
+        elif plugin is not None:
+            plugin.run(ctx, model, metrics, hook, evaluate_stage)
         else:
             raise ValueError(cfg["method"])
     finally:
+        metrics["thermal"] = ctx.thermal.summary()     # temperatures, pauses, sensors (no setting changed)
         ctx.close()
     torch.save(model.state_dict(), run_dir / "model_final.pt")
     metrics["wall_time_sec"] = round(time.time() - t_start, 1)

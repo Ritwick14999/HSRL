@@ -9,7 +9,8 @@ MHIST releases vote COUNTS only (7 pathologists, no reader identities): reader c
 q = SSA votes / 7. SSA = label 1 (the "positive" class, as G4/5 in Gleason). Folds = independent labelled draws on
 the official split: fold k draws its validation set (val_frac of train) and its labelled subset (labelled_frac of
 train, from the non-val images), both stratified by majority label with seed k. Test = the official test partition,
-or with --split random a per-draw random test set of the same size (protocol check, D43).
+or with --split random a per-draw random test set of the same size (protocol check, D43). --transductive also lists
+the test images in train_unlabelled.csv (paths only; protocol check D48).
 
 Usage: python -I data/mhist_prepare.py [--root data/mhist] [--out data/processed/mhist] [--draws 5]
 """
@@ -46,6 +47,9 @@ def main():
     ap.add_argument("--split", choices=["official", "random"], default="official",
                     help="official train/test partition (default), or per draw a random image-level train/test split of "
                          "all images with the official sizes, stratified by label (protocol check D43; suffix 'rs')")
+    ap.add_argument("--transductive", action="store_true",
+                    help="also list the test images (paths only, no labels or votes) in train_unlabelled.csv, the pool "
+                         "Stage III pseudo-labels. Transductive protocol check (D48; suffix '_tr'), never the default")
     args = ap.parse_args()
     a = pd.read_csv(Path(args.root) / "annotations.csv")
     a.columns = ["image", "label", "ssa_votes", "partition"]
@@ -60,6 +64,7 @@ def main():
     for r in READERS:
         p[r] = pd.array([pd.NA] * len(p), dtype="Int64")
     suffix = ("all" if args.labelled_of == "all" else "") + ("rs" if args.split == "random" else "")
+    suffix += "_tr" if args.transductive else ""
     n_test = int((p.partition == "test").sum())
     for frac in args.labelled_fracs:
         d = Path(args.out) / f"labels_p{int(round(frac * 100))}{suffix}"
@@ -91,19 +96,24 @@ def main():
             lab = p.loc[labelled == 1].assign(train_majority=1)
             lab[["patch_id", "core_id", "group_id", "path", "majority_label", "tie", "train_majority", "n_readers"]
                 + READERS + ["votes_g4", "q"]].to_csv(fd / "labelled_list.csv", index=False)
-            for name, sel in (("train_unlabelled", (split == "train") & (labelled == 0)), ("val", split == "val"),
-                              ("test", split == "test")):
+            unl_sel = (split == "train") & (labelled == 0)
+            if args.transductive:                       # test images join the pool; they stay in test.csv as well
+                unl_sel = unl_sel | (split == "test")
+            for name, sel in (("train_unlabelled", unl_sel), ("val", split == "val"), ("test", split == "test")):
                 p.loc[sel, ["patch_id", "core_id", "group_id", "path"]].to_csv(fd / f"{name}.csv", index=False)
             stats["folds"][f"fold{k}"] = {"labelled": int(labelled.sum()), "labelled_ssa": int(p.loc[labelled == 1, "majority_label"].sum()),
                                           "unlabelled": int(((split == "train") & (labelled == 0)).sum()),
                                           "val": int((split == "val").sum()), "test": int((split == "test").sum()),
                                           "test_ssa": int(p.loc[split == "test", "majority_label"].sum()),
                                           "test_official": int((p.partition[split == "test"] == "test").sum())}
+            if args.transductive:
+                stats["folds"][f"fold{k}"]["unlabelled_pool_with_test"] = int(unl_sel.sum())
         with open(d / "stats.json", "w") as f:
             json.dump(stats, f, indent=2)
         with open(d / "config.yaml", "w") as f:
             yaml.safe_dump({"val_frac": args.val_frac, "labelled_frac": frac, "labelled_of": args.labelled_of,
-                            "split": args.split, "draws": args.draws, "seed": 20261031}, f)
+                            "split": args.split, "draws": args.draws, "seed": 20261031,
+                            **({"transductive": True} if args.transductive else {})}, f)
         print(d, json.dumps(stats["folds"]["fold0"]))
 
 

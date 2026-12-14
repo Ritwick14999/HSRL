@@ -1,0 +1,60 @@
+{
+ "pathologist_reference": 78.125,
+ "temperature_check_max_change": 1.8750187501859195e-05,
+ "means": {
+  "vm_soft": {
+   "acc": 83.4596,
+   "bal_acc": 81.4895,
+   "flag43_auroc": 0.7039,
+   "flag_disputed_auroc": 0.6859,
+   "acc_top80": 88.5019,
+   "panel": 82.3541,
+   "conf43": 74.8674
+  },
+  "vm_full": {
+   "acc": 80.5937,
+   "bal_acc": 76.9411,
+   "flag43_auroc": 0.6838,
+   "flag_disputed_auroc": 0.6642,
+   "acc_top80": 86.3508,
+   "panel": 79.4707,
+   "conf43": 65.663
+  },
+  "fixmatch_plus": {
+   "acc": 81.7298,
+   "bal_acc": 79.6976,
+   "flag43_auroc": 0.6457,
+   "flag_disputed_auroc": 0.6212,
+   "acc_top80": 87.5032,
+   "panel": 80.677,
+   "conf43": 91.7812
+  },
+  "fixmatch": {
+   "acc": 80.9928,
+   "bal_acc": 78.2637,
+   "flag43_auroc": 0.639,
+   "flag_disputed_auroc": 0.6171,
+   "acc_top80": 86.338,
+   "panel": 79.94,
+   "conf43": 92.9686
+  },
+  "hsrl_soft": {
+   "acc": 77.2057,
+   "bal_acc": 76.7984,
+   "flag43_auroc": 0.6017,
+   "flag_disputed_auroc": 0.604,
+   "acc_top80": 82.6761,
+   "panel": 76.5916,
+   "conf43": 78.4817
+  },
+  "supervised_soft": {
+   "acc": 78.2907,
+   "bal_acc": 76.1938,
+   "flag43_auroc": 0.6735,
+   "flag_disputed_auroc": 0.6544,
+   "acc_top80": 83.598,
+   "panel": 77.6707,
+   "conf43": 66.4223
+  }
+ }
+}

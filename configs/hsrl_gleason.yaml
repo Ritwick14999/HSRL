@@ -31,7 +31,7 @@ model:
 augment:                      # [paper] h/v flips, rotation, colour jitter; input 224x224
   hflip: 0.5
   vflip: 0.5
-  rotation: rot90             # rot90 = random 0/90/180/270 (user decision D13) | rot180 (p = rotation_p) | none
+  rotation: rot90             # rot90 = random 0/90/180/270 (decision D13) | rot180 (p = rotation_p) | none
   rotation_p: 0.5
   color_jitter: {brightness: 0.2, contrast: 0.2, saturation: 0.2, hue: 0.05}
 

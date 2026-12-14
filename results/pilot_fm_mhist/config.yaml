@@ -1,0 +1,152 @@
+results_dir: results/pilot_fm_mhist
+features_path: data/processed/mhist/features_phikon.npz
+seed_base: 20261031
+folds:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- 31
+- 32
+- 33
+- 34
+- 35
+- 36
+- 37
+- 38
+- 39
+- 40
+- 41
+- 42
+- 43
+- 44
+- 45
+- 46
+- 47
+- 48
+- 49
+- 50
+- 51
+- 52
+- 53
+- 54
+- 55
+- 56
+- 57
+- 58
+- 59
+- 60
+- 61
+- 62
+- 63
+- 64
+- 65
+- 66
+- 67
+- 68
+- 69
+- 70
+- 71
+- 72
+- 73
+- 74
+- 75
+- 76
+- 77
+- 78
+- 79
+- 80
+- 81
+- 82
+- 83
+- 84
+- 85
+- 86
+- 87
+- 88
+- 89
+- 90
+- 91
+- 92
+- 93
+- 94
+- 95
+- 96
+- 97
+- 98
+- 99
+seeds:
+- 0
+min_shared: 3
+retrieval_pairs: 20000
+criterion:
+  pairs: 80
+  folds: 80
+data:
+  dataset: mhist
+  processed_root: data/processed/mhist_d100
+  image_root: data/mhist
+  labelled_pct: 10
+  tile_size: 224
+  benign_rule: drop
+  exclude_readers: []
+  fold: 0
+  vote_mode: counts_only
+  include_ties: false
+  unlabelled_pool: filtered
+  num_workers: 4
+augment:
+  hflip: 0.5
+  vflip: 0.5
+  rotation: rot90
+  rotation_p: 0.5
+  color_jitter: null
+methods:
+- probe_hard
+- probe_soft
+- hsrl_t13
+- interval_counts_only
+- worstcase_counts_only
+head:
+  hidden: 512
+  dim: 128
+  tuples_per_anchor: 20
+  batch_tuples: 256
+  epochs: 50
+  lr: 0.001
+  weight_decay: 0.0001
+  alpha: 1.0
+  gamma: 0.5
+probe:
+  steps: 500
+  lr: 0.01
+  weight_decay: 0.0001
+features_name: frozen Phikon features (pathology foundation model)
+features_model: hf-hub:1aurent/vit_base_patch16_224.owkin_pancancer

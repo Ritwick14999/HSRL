@@ -1,0 +1,7 @@
+# Reference for D54: the same 100-draw pilot on the frozen ImageNet EfficientNet-B2 features of the D40 pilot
+# (existing cache data/processed/mhist/features_effb2_imagenet.npz). Only the draws differ from D40.
+base: configs/pilot_fm_mhist.yaml
+results_dir: results/pilot_in_mhist_d100
+features_name: frozen ImageNet EfficientNet-B2 features (100 draws)
+features_model: null
+features_path: data/processed/mhist/features_effb2_imagenet.npz

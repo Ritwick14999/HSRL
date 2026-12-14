@@ -1,0 +1,12 @@
+# D59 additional experiment ("VoteMatch"), separate from the extension plan. This file alone is FixMatch+ as chosen in
+# D57 (fm_ema_cos_da_long: EMA 0.999, cosine decay, distribution alignment, 3,600 steps) with the new option off.
+# The two VoteMatch versions switch on soft vote targets and the unsure-image term by command-line overrides
+# (scripts/run_queue.py, VM_CFGS).
+base: configs/fixmatch_plus_mhist.yaml
+fixmatch:
+  ema_decay: 0.999
+  schedule: cosine
+  dist_align: true
+  steps: 3600
+  targets: hard             # soft: labelled targets = the labelled images' vote share q
+  uncertain_weight: 0.0     # > 0: KL(weak || strong) on unlabelled images below tau (D59)

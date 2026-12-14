@@ -1,0 +1,4 @@
+group,n_in_group,n_both_majority,patch_id,ssa_votes,fixmatch_plus_p_ssa,vm_soft_p_ssa,fixmatch_plus_conf,vm_soft_conf,group_mean_conf_fixmatch_plus,group_mean_conf_vm_soft,mean10_fixmatch_plus,mean10_vm_soft
+7-0 HP,186,183,MHIST_alr,0,0.009051,0.049663,0.990949,0.950337,0.980513,0.943842,0.010892,0.085340
+7-0 SSA,137,97,MHIST_cbg,7,0.961437,0.890702,0.961437,0.890702,0.976013,0.887728,0.729370,0.810122
+4-3 split,164,77,MHIST_cus,4,0.990531,0.794621,0.990531,0.794621,0.960214,0.783008,0.754794,0.522915

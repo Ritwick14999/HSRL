@@ -2,6 +2,39 @@
 
 Main write-up: [results/REPORT.md](results/REPORT.md). Unspecified choices: [ASSUMPTIONS.md](ASSUMPTIONS.md).
 
+## Quick start (MHIST, Windows, one NVIDIA GPU with 8 GB or more)
+
+1. Environment (Python 3.12):
+   ```bash
+   python -m venv .venv
+   .venv/Scripts/python -m pip install torch==2.14.0 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
+   .venv/Scripts/python -m pip install -r requirements.txt
+   .venv/Scripts/python -m pytest -q tests          # all tests should pass
+   ```
+2. Data: request MHIST from its authors (https://bmirds.github.io/MHIST/) and place it as `data/mhist/annotations.csv`
+   and `data/mhist/images/*.png`. The images are not in this repository and must not be shared.
+3. Label sets (seconds):
+   ```bash
+   .venv/Scripts/python -I data/mhist_prepare.py --draws 10                      # official split: labels_p10, labels_p100
+   .venv/Scripts/python -I data/mhist_prepare.py --labelled-of all --split random --labelled-fracs 0.10 --draws 5
+                                                                                  # paper-like protocol: labels_p10allrs
+   ```
+4. One run per command. Draw k uses `data.fold=k seed=k`; results go to `results/<run_name>/`
+   (`metrics.json` holds the test scores). Add `data.labelled_pct=10allrs` for the paper-like protocol.
+   ```bash
+   # HSRL with the paper's settings (about 4 min)
+   .venv/Scripts/python -I hsrl/train.py --config configs/mhist.yaml data.fold=0 seed=0 run_name=f0s0_hsrl
+   # the plan: supported ordering / interval loss (soft Stage II, about 4 min each)
+   .venv/Scripts/python -I hsrl/train.py --config configs/mhist.yaml data.fold=0 seed=0 stage2.targets=soft stage1.loss=supported run_name=f0s0_supported
+   .venv/Scripts/python -I hsrl/train.py --config configs/mhist.yaml data.fold=0 seed=0 stage2.targets=soft stage1.loss=interval run_name=f0s0_interval
+   # FixMatch (about 12 min), FixMatch+ and VoteMatch (about 25 min each)
+   .venv/Scripts/python -I hsrl/train.py --config configs/fixmatch_mhist.yaml data.fold=0 seed=0 run_name=f0s0_fixmatch
+   .venv/Scripts/python -I hsrl/train.py --config configs/votematch_mhist.yaml data.fold=0 seed=0 run_name=f0s0_fixmatch_plus
+   .venv/Scripts/python -I hsrl/train.py --config configs/votematch_mhist.yaml data.fold=0 seed=0 fixmatch.targets=soft run_name=f0s0_vm_soft
+   ```
+5. Batches of runs: `scripts/run_queue.py --only <part>` runs a whole batch in order and can be paused by creating
+   `results/STOP` and resumed with the same command. The summaries of all our runs are in `results/*_summary/`.
+
 ## Setup
 ```bash
 python -m venv .venv

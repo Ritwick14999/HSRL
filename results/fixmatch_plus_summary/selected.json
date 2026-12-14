@@ -1,0 +1,11 @@
+{
+  "cfg": "fm_ema_cos_da_long",
+  "rule": "simplest candidate within 0.25 points of the best mean validation balanced accuracy, official split, draws 0-4 (test never read)",
+  "val_means": {
+    "fm_default": 79.028,
+    "fm_ema": 78.3,
+    "fm_ema_cos": 78.688,
+    "fm_ema_cos_da": 78.986,
+    "fm_ema_cos_da_long": 79.684
+  }
+}

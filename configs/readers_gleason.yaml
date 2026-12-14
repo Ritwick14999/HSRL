@@ -1,0 +1,11 @@
+# Reader models on Gleason (D52): one output per pathologist (or a shared output with a per-pathologist scale and bias),
+# trained on each pathologist's own votes of the labelled patches, with the supervised baseline's schedule
+# (supervised: block of configs/hsrl_gleason.yaml). Real (linked) or shuffled (permuted) reader identities.
+base: configs/hsrl_gleason.yaml
+method: reader_heads
+reader_heads:
+  mode: heads                 # heads | bias
+  lr_reader: 1.0e-2           # bias mode only: lr of the per-pathologist scale and bias (D52 amendment)
+eval:
+  splits: [val, test]
+  save_embeddings: false

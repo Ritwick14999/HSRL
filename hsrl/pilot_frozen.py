@@ -44,6 +44,12 @@ from hsrl.models import HSRLNet
 from hsrl.utils import load_config, save_yaml
 
 READERS = [f"r{k}" for k in range(1, 7)]
+_GUARD = None        # thermal guard (hsrl/thermal.py), set in main(); pauses only, never changes a result
+
+
+def _thermal(stage):
+    if _GUARD is not None:
+        _GUARD.step(stage)
 BASELINES = ["probe_hard", "probe_soft", "hsrl_t13", "annotator_aware"]
 PAIR_METHODS = [f"{v}_{m}" for v in ("interval", "worstcase") for m in ("linked", "permuted", "counts_only")]
 
@@ -79,6 +85,8 @@ def extract_features(cfg, device, fold=None):
     else:
         table = Path(dc["processed_root"]) / f"p{dc['tile_size']}" / labels_set_name(dc) / "patches.csv"
     patches = pd.read_csv(table, usecols=["patch_id", "path"])
+    if cfg.get("features_model"):          # D54: a frozen timm model, e.g. a public pathology foundation model
+        return _extract_timm(cfg, patches, path, device)
     if cfg.get("backbone_ckpt"):
         ckpt = Path(cfg["backbone_ckpt"].format(fold=fold))
         check_backbone_source(ckpt.parent, cfg, fold)
@@ -93,9 +101,39 @@ def extract_features(cfg, device, fold=None):
     for b in dl:
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
             out.append(model.features(b["image"].to(device)).float().cpu())
+        _thermal("extract")
     feats = torch.cat(out).numpy()
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(path, patch_id=patches.patch_id.to_numpy(), feats=feats)
+    return pd.Series(range(len(patches)), index=patches.patch_id.to_numpy()), feats
+
+
+@torch.no_grad()
+def _extract_timm(cfg, patches, path, device):
+    """Pooled features (num_classes=0) of a frozen timm model, with the model's own eval preprocessing (resize, crop,
+    normalisation from its pretrained config). One cache for all draws. No labels are read."""
+    import timm
+    from PIL import Image
+    model = timm.create_model(cfg["features_model"], pretrained=True, num_classes=0).to(device).eval()
+    tf = timm.data.create_transform(**timm.data.resolve_data_config({}, model=model))
+    root = Path(cfg["data"].get("image_root") or cfg["data"]["processed_root"])
+
+    class _DS(torch.utils.data.Dataset):
+        def __len__(self):
+            return len(patches)
+
+        def __getitem__(self, i):
+            with Image.open(root / patches.path.iloc[i]) as im:
+                return tf(im.convert("RGB"))
+
+    out = []
+    for x in torch.utils.data.DataLoader(_DS(), batch_size=64, num_workers=0):   # in-process: Windows spawn cannot pickle _DS
+        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            out.append(model(x.to(device)).float().cpu())
+        _thermal("extract")
+    feats = torch.cat(out).numpy()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(path, patch_id=patches.patch_id.to_numpy(), feats=feats, model=cfg["features_model"])
     return pd.Series(range(len(patches)), index=patches.patch_id.to_numpy()), feats
 
 
@@ -412,6 +450,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     save_yaml(cfg, out / "config.yaml")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    global _GUARD
+    from hsrl.thermal import make_guard
+    _GUARD = make_guard(cfg, log_path=out / "thermal_log.csv")
     t0 = time.time()
     per_fold = "{fold}" in cfg["features_path"]          # fine-tuned backbone: one feature cache per fold
     if not per_fold:
@@ -426,6 +467,7 @@ def main():
         for seed in seeds:
             t1 = time.time()
             r, p = run_fold_seed(cfg, fold, seed, index, feats, device)
+            _thermal("pilot")
             rows += r
             preds.append(p)
             print(f"fold {fold} seed {seed}: {len(r)} methods ({time.time() - t1:.0f}s)", flush=True)
@@ -433,6 +475,9 @@ def main():
     pd.concat(preds).to_csv(out / "test_predictions.csv", index=False)
     report = write_robustness_report if cfg.get("report") == "robustness" else write_report
     print(report(pd.DataFrame(rows), out) if report is write_robustness_report else report(pd.DataFrame(rows), out, cfg))
+    import json
+    (out / "thermal_summary.json").write_text(json.dumps(_GUARD.summary(), indent=2, default=str))
+    _GUARD.close()
     print(f"done in {time.time() - t0:.0f}s")
 
 

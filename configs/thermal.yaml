@@ -1,0 +1,45 @@
+# Thermal-aware execution (hsrl/thermal.py). Read by every training run and by scripts/run_queue.py at start-up, so
+# edits apply from the next run. Nothing here changes any training setting or any result: the only action is a pause.
+# Setting (2026-11-11): no slowdown and no GPU limit in normal operation; pause only when a device actually
+# reaches its limit (GPU 80 C, CPU 85 C), and resume 5 C below it.
+enabled: false          # off since 2026-11-14; true restores the 2026-11-11 setting
+
+gpu:
+  target_c: 80          # = hard_c: no gradual slowdown below the limit
+  hard_c: 80            # at or above this: stop at the next step boundary until resume_c
+  resume_c: 75          # cooldown ends when every monitored device is at or below its resume_c
+  emergency_c: 85       # cooldown, and results/STOP is created so the queue stops after this run
+
+cpu:                    # Windows thermal-zone counter (\_TZ.THRM on this laptop), median of the last 3 readings
+  target_c: 85          # = hard_c: no gradual slowdown below the limit
+  hard_c: 85
+  resume_c: 80
+  emergency_c: 95
+  smooth_samples: 3     # 3 readings, 5 s apart: brief spikes do not trigger a pause
+
+poll:
+  gpu_s: 2.0            # NVML read interval (background thread)
+  cpu_s: 5.0            # thermal-zone read interval
+
+pacing:
+  max_pause: 0.0        # 0 = no gradual pacing (only used if target_c < hard_c)
+
+cooldown:
+  check_s: 2.0
+  max_wait_s: 1800      # after 30 min without cooling, continue and log a warning
+  empty_cache: true     # release PyTorch's cached GPU memory during a cooldown (no tensor is touched)
+
+emergency_stop_queue: true
+
+start_gate:             # scripts/run_queue.py: before each job, wait until both are at or below these
+  gpu_c: 75
+  cpu_c: 80
+  max_wait_s: 1800
+
+backstop:               # scripts/run_queue.py: suspend a job that stays at or above hard_c for sustain_s
+  enabled: true         # (for code without step hooks), resume it at resume_c
+  sustain_s: 30
+
+gpu_power_limit_w: null # no GPU power limit (2026-11-11 setting). This laptop's driver reports power-limit control as
+                        # "Not Supported" anyway.
+log_interval_s: 2.0

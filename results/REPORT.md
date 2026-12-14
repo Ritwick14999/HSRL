@@ -932,6 +932,18 @@ protocol, or the unstated Stage II/III details. By our label curve (§12.2), 81%
 reaches with about 20–30% of the labels, and a pipeline that fine-tunes the backbone only at lr 1e-5 should do worse
 than that, not better.
 
+**Stage II convergence (checked 2026-11-07 from the §12.1 run files, no new runs).** The paper says Stage III starts
+"after the classifier has converged". Our Stage II follows the paper's schedule: 5 epochs at lr 1e-3. With 218
+labelled images and batch size 32 (our choice), that is about 35 steps.
+- With Stage I features, training accuracy reaches 0.95–1.0 by epoch 2.
+- On plain ImageNet features (w/o Stage I), it is still rising at epoch 5: 0.58–0.69 → 0.76–0.87 in every draw.
+- Test accuracy after Stage II is almost the same either way: 75.9 w/o Stage I, 76.6 HSRL, 77.2 triplet-only.
+- Stage III then moves them apart. It costs w/o Stage I 2.2 points (accepting 36% of the pool) and adds about 1 point
+  to the others.
+- So part of our Stage I gain (+3.8) may come from an under-trained classifier in the ablation, not from Stage I itself.
+- This does not explain the HSRL gap, because HSRL's own Stage II converges. Batch size, and so the number of Stage II
+  steps, is not given in the paper.
+
 **The test set matters by about 4 points.** Our validation set is a random 10% of the official train partition. On it,
 every model scores 3–4 points higher than on the official test set:
 
@@ -1224,6 +1236,469 @@ add nothing over simple vote-extremeness filtering. Pinning down a one-point eff
 (95% CI about ±0.8). On MHIST the vote-informed versions end about 1.5 points above supervised training with soft
 labels (exploratory). On Gleason they end level with it.
 
+### 12.14 Can any protocol reproduce the paper's MHIST table? (D48)
+
+The professor asked us to use the paper's numbers as the baseline. §12.6 and §12.10 changed one protocol detail at a
+time, and none closed the gap. This batch tests combinations, judged against the paper's whole 10% table (HSRL, w/o
+Stage I, triplet only), not the headline alone. The conditions and the pass rule were fixed in D48 before running.
+Batch 15 has 60 new runs (`results/mhist_paperproto/`). Supervised 100% and some A_off runs are reused after checking
+that their splits are identical. Verdict: `results/mhist_paperproto_summary/verdict.md`.
+
+- **A**: 10% of *all* 3,152 images labelled (315). This is one reading of the paper's text, which does not say 10% of
+  what. `_rs` uses the D43 random split; `_off` uses the official split.
+- **B**: A's runs, scored at the epoch with the highest *test* accuracy. Invalid as a protocol; it bounds what
+  test-set model selection could add.
+- **C**: A plus the 977 test images in the unlabelled pool that Stage III pseudo-labels. Only paths are listed, with
+  no labels or votes. Invalid as an inductive protocol; it tests transductive training.
+- **Match rule**: a mean within 2.0 points of the paper's value.
+
+Test accuracy, mean ± SD over 5 draws (✓ = within 2.0 points of the paper):
+
+| condition | HSRL | w/o Stage I | triplet only | supervised 10% | supervised 100% |
+|---|---|---|---|---|---|
+| official (ours, §12) | 77.6 ± 2.2 | 73.7 ± 1.4 | 78.3 ± 1.9 | 76.7 ± 2.8 | 84.5 ± 1.6 ✓ |
+| A_rs | 83.8 ± 2.0 | 76.4 ± 1.5 | 84.1 ± 1.1 ✓ | 83.9 ± 1.2 | 88.3 ± 0.8 |
+| B_rs (test-epoch pick) | 84.2 ± 1.8 | 78.2 ± 0.9 | 84.4 ± 1.1 ✓ | ≥ 83.9 | ≥ 88.3 |
+| C_rs (test images in pool) | 84.3 ± 1.9 ✓ | 77.7 ± 1.1 | 84.6 ± 1.2 ✓ | 83.9 | 88.3 |
+| A_off | 80.1 ± 2.5 | 74.9 ± 0.9 | 79.7 ± 2.5 | 79.1 ± 2.4 | 84.5 ± 1.6 ✓ |
+| C_off | 80.3 ± 2.6 | 75.6 ± 1.7 | 80.5 ± 2.4 | 79.1 | 84.5 ✓ |
+| paper | 86.18 | 81.17 | 83.42 | – | 86.0 |
+
+Paired within each condition (same draw; accuracy points, draws with a positive difference):
+
+| condition | HSRL − w/o Stage I | HSRL − triplet only | supervised 100% − HSRL | HSRL − supervised 10% |
+|---|---|---|---|---|
+| official | +3.8 (5/5) | −0.7 (2/5) | +6.9 (5/5) | +0.8 (3/5) |
+| A_rs | +7.3 (5/5) | −0.3 (2/5) | +4.5 (5/5) | −0.1 (2/5) |
+| C_rs | +6.6 (5/5) | −0.4 (1/5) | +4.0 (5/5) | +0.4 (3/5) |
+| A_off | +5.3 (5/5) | +0.4 (2/5) | +4.3 (4/5) | +1.0 (4/5) |
+| C_off | +4.8 (5/5) | −0.2 (2/5) | +4.1 (4/5) | +1.2 (4/5) |
+| paper | +5.0 | +2.8 | −0.2 | – |
+
+- **Verdict (pre-registered rule 3): no tested protocol reproduces the paper's 10% table.** C_rs reaches the headline
+  only. HSRL lands 1.9 points below 86.18, inside the 2.0 tolerance by 0.1. B_rs misses by 0.02 (84.16). With six
+  conditions compared, a single number this close to the line is expected by chance (D48 caveat). The ablations miss
+  everywhere. w/o Stage I stays 3.0–7.5 points below the paper's 81.17 in every condition.
+- **Where the HSRL level gap goes.** Our protocol gives 77.6. Labelling 10% of all images adds +2.5 (A_off). A random
+  split adds +4.6 (D43). Both together add +6.2 (A_rs, 83.8). The test-epoch pick adds +0.4 more, and test images in the
+  pool add +0.5 (CI +0.05 to +0.98, 4/5; +0.2 on the official split). So test-set use explains little. About 2 points
+  stay unexplained under every protocol we tried.
+- **The paper's pattern does not appear under any protocol.** Stage I's gain is reproduced: HSRL − w/o Stage I is +3.8
+  to +7.3 (5/5 in every condition; paper +5.0). Part of that gain may come from the ablation's unconverged Stage II
+  classifier (§12.8). Two parts are not reproduced. HSRL over triplet-only is −0.7 to +0.4 everywhere
+  (paper +2.8). Full supervision stays 4.0–6.9 points above HSRL (paper −0.2).
+- **Protocol changes lift supervised training as much as HSRL.** In A_rs, the closest legitimate protocol, supervised
+  10% scores 83.9 and HSRL 83.8 (paired −0.1, 2/5). On balanced accuracy HSRL is lower: −1.7, 0/5 draws, CI −2.8 to −0.6.
+- **Macro F1 (not the pre-registered metric) inverts the picture.** In A_rs and C_rs the two ablations fall within 2
+  points of the paper (w/o Stage I 73.7–74.7 vs 75.65; triplet 81.7–82.1 vs 80.48). HSRL does not (80.8–81.4 vs 83.98).
+  No condition matches all three on either metric.
+- **Checks.** In every C run, the Stage I weights and Stage II test predictions are identical to the paired A run
+  (5/5 each). The C pool therefore changed Stage III only, and reruns are deterministic. In C, Stage III accepts 68–77%
+  of the test images for HSRL and triplet (precision 0.87–0.91 against the hidden labels), and 26–32% for w/o Stage I.
+- **Post-run fix (wording only).** The automatic reading line in `verdict.md` first counted a headline-only match as
+  "consistent with the paper". It now applies rule 3 as written, which judges the 10% table. The numbers are unchanged:
+  `verdict_per_run.csv` is byte-identical.
+
+**Reading (D48 rule 3).** No protocol we can construct reproduces the paper's MHIST table. The paired comparisons on our
+protocol stay the evidence. The closest legitimate protocol, A_rs, closes most of the level gap (HSRL 83.8 vs 86.18).
+It lifts supervised training just as much, though, and leaves HSRL level with it. Using the test set (B, C) adds under
+one point. So the paper's 86.18 cannot be explained by test-set model selection or transductive pseudo-labelling of
+the kind tested here. The parts of the paper's table that resist reproduction are relative ones: HSRL beating triplet-only
+by 2.8 and matching full supervision. No protocol change moves those, because each condition compares the methods
+on the same split and labels. Only the authors' split and code can settle them.
+
+### 12.15 The plan's remaining items on MHIST (D49)
+
+Batch 16 (110 runs, none failed; `results/mhist_plan/`) covers what plan §5–§7 still left open on MHIST:
+- two simpler ways to use the votes: agreement weighting, and InML (plan ref. [3]);
+- the term-2 decision;
+- removing only the contradicted constraints;
+- the LP relaxation of the joint loss;
+- the pseudo-label threshold.
+
+Setup and checking:
+- Ten draws, soft Stage II targets, everything else as D45.
+- Definitions and readings were fixed in D49 before running.
+- Readings by `analysis/plan_check.py` → `results/mhist_plan_summary/verdict.md`.
+- All 185 runs used were re-scored from their saved test predictions; the largest difference is 0.005 points.
+- Precision at 70% coverage was recomputed from the saved pool predictions; it is identical.
+
+Balanced accuracy, %, mean ± SD over 10 draws.
+- Δ is paired with `hsrl_soft` on the same draw. CI is a 95% t-interval over draws, all of which share one test set.
+- Precision at 70% coverage is measured on the unlabelled pool against its hidden labels, as a diagnostic only.
+
+| Stage I | bal acc | Δ (pts) | draws > 0 | 95% CI | collapsed | prec. at 70% cov. |
+|---|---|---|---|---|---|---|
+| HSRL (`hsrl_soft`, baseline) | 76.8 ± 2.6 | – | – | – | 2/10 | 91.1 |
+| HSRL, same number of hinges dropped at random | 76.4 ± 2.2 | −0.4 | 6/10 | [−1.5, +0.8] | 2/10 | 91.0 |
+| HSRL without term 2 | 76.5 ± 1.8 | −0.3 | 3/10 | [−1.4, +0.7] | 0/10 | 91.4 |
+| InML (Huai et al. 2018) | 77.2 ± 1.8 | +0.4 | 6/10 | [−1.1, +1.8] | 0/10 | 91.5 |
+| supported ordering, term 2 unfiltered | 77.3 ± 2.0 | +0.5 | 5/10 | [−0.5, +1.5] | 0/10 | 91.4 |
+| HSRL, contradicted hinges dropped | 77.4 ± 1.6 | +0.6 | 6/10 | [−0.4, +1.6] | 2/10 | 91.2 |
+| agreement weighting | 77.5 ± 1.8 | +0.7 | 6/10 | [−0.7, +2.0] | 1/10 | 91.4 |
+| supported ordering (D45) | 77.8 ± 1.6 | +1.0 | 7/10 | [−0.2, +2.3] | 0/10 | 91.9 |
+| interval (D45) | 78.0 ± 1.7 | +1.2 | 6/10 | [−0.3, +2.6] | 0/10 | 91.8 |
+
+Supervised 10% with soft labels: 76.2 ± 2.0.
+
+- **D49.1–2: the plan's losses do not beat the simpler or the published way of using the votes.**
+  - Agreement weighting weights each hinge by how unanimous its images' votes are. It lands +0.7 over HSRL (6/10).
+  - InML lands +0.4 (6/10). Neither passes.
+  - None of the four D45 losses beats either of them by the rule. The largest margin is interval over InML, +0.8
+    (7/10).
+  - All vote-using variants end within 1 point of each other (77.2–78.0).
+- **D49.3: term 2.**
+  - Removing term 2 alone does not help with soft targets (−0.3, 3/10; with hard targets +0.8, 4/10), although it
+    removes the collapse (0/10 against 2/10).
+  - Supported ordering beats HSRL without term 2 (+1.3, 9/10, CI [+0.2, +2.5]). This passes, so the certificate is
+    credited beyond dropping term 2.
+    - Part of that margin comes from the no-term-2 variant sitting 0.3 below HSRL.
+    - Supported − HSRL itself is +1.0 (7/10) and does not pass.
+  - Keeping term 2 on every tuple as an unfiltered regulariser gives −0.5 against filtering it (2/10). By the rule
+    that is "no measurable effect"; the "hurts" bar is −1.0.
+  - So MHIST does not decide the plan's choice between keeping term 2 as a regulariser and filtering it. Filtering is
+    marginally ahead.
+- **D49.4: contradicted constraints, not credited.**
+  - On MHIST only term 2 is ever contradicted. Dropping those hinges removes 11% of term-2 hinges at the last epoch
+    (kept 0.893; random control 0.884).
+  - Pseudo-label precision at 70% coverage moves by +0.2 against HSRL and +0.3 against the random control (bar +1.0,
+    6/10 each).
+  - On balanced accuracy, dropping the contradicted hinges beats dropping the same number at random by +0.96 (8/10,
+    CI [+0.2, +1.8]). That is 0.04 short of the bar. Against HSRL it is +0.6 (6/10).
+  - Collapse is unchanged (2/10), so the contradicted hinges are not what causes it.
+- **D49.5: the LP relaxation is a free speed-up.**
+  - joint_relax − joint is +0.5 (4/5), under the 1.0 bar.
+  - D44 found the two give the same loss value on every MHIST tuple, yet the test predictions differ on all 5 draws
+    after Stage II. The relaxed solver's choice among tied allocations changes the gradient enough to change the
+    trajectory.
+  - The size of the change is within rerun noise (paired SD 1.9, §12.13).
+  - Stage I is 36% faster per epoch with the relaxation.
+- **D49.6: threshold.**
+  - Supported − hsrl_soft is +1.5 at τ = 0.70 (8/10, passes), +1.0 at 0.85 (7/10), and +0.0 at 0.95 (3/10).
+  - All three have the same sign, so the result is "robust to τ" by the pre-registered wording, but its size is not:
+    at 0.95 the difference is gone.
+  - The Stage II models are identical across τ (40/40), and after Stage II supported ordering is +0.7 ahead (6/10).
+    Stage III widens the gap at 0.70, keeps it at 0.85, and erases it at 0.95, where only 4–5% of the pool is
+    pseudo-labelled.
+  - Stage III still adds +2.2 to +2.9 points at τ = 0.95 with almost no pseudo-labels. This fits §12.8: much of Stage
+    III's gain is extra training of an unconverged classifier on the labelled images.
+  - Plain HSRL is worse at 0.70 (75.6) than at 0.85 (76.8).
+  - No τ is chosen from these results.
+- **Checks.**
+  - Stage II test predictions of every τ run equal those of its τ = 0.85 run (40/40).
+  - InML enforces 91% of the (a; p, n) and (a; p, c) triplets and 47% of (a; n, c). n and c share a class, and their
+    vote fractions are equal about half the time.
+
+**Reading.** There are two passes among about 20 judged comparisons, against about 0.2 expected by chance. Both are
+of the familiar kind: supported ordering ends 1.3–1.5 points above a no-vote HSRL variant.
+- Batch 16 sharpens §12.13. Using the votes in Stage I helps by about one point however it is done: weighting, InML,
+  filtering, certification or interval bounds.
+- The plan's own constructions do not beat the simple or the published ways.
+- Removing the contradicted constraints does not change pseudo-label quality.
+- The relaxation is a free speed-up.
+- How large the supported-ordering gain is depends on τ, through Stage III.
+
+### 12.16 Supported-order sampling (D50)
+
+Plan §5 asks for sampling changes after the fixed-sampling comparisons, and for "the same sampling applied to the
+original structural loss". Batch 17 has 20 runs, none failed, in `results/mhist_sampling/`.
+- In each tuple, p is HSRL's own choice.
+- n and c are the nearest and second-nearest different-class images whose ordering the votes certify
+  (L_ap > U_an). Terms 1 and 3 are therefore certified on every tuple.
+- `sampled` applies HSRL's original loss to these tuples. `sampled_interval` applies the interval loss to their six
+  pairs.
+- Anchors with fewer than two certified negatives get no tuple. That leaves 85% of anchors with a tuple at the last
+  epoch.
+- Ten draws, soft Stage II targets, everything else as D45.
+- The design and readings were fixed in D50 and amended before any Batch 17 run.
+- Readings: R7 in `results/mhist_plan_summary/verdict.md`.
+- All 20 runs were re-scored from their saved predictions; the largest difference is 0.005 points.
+
+| Stage I | sampling | loss | bal acc | after Stage II | collapsed | prec. at 70% cov. |
+|---|---|---|---|---|---|---|
+| HSRL (`hsrl_soft`) | HSRL's mining | HSRL | 76.8 ± 2.6 | 73.8 | 2/10 | 91.1 |
+| supported ordering | HSRL's mining, uncertified hinges dropped | HSRL | 77.8 ± 1.6 | 74.5 | 0/10 | 91.9 |
+| interval | HSRL's mining | interval | 78.0 ± 1.7 | 76.0 | 0/10 | 91.8 |
+| `sampled` | certified negatives | HSRL | 76.5 ± 2.6 | 73.8 | 0/10 | 91.5 |
+| `sampled_interval` | certified negatives | interval | 78.3 ± 1.8 | 76.2 | 0/10 | 91.6 |
+
+Paired by draw (pre-registered rule: ≥ +1.0 and ≥ 8/10):
+
+| comparison | Δ bal acc | draws > 0 | 95% CI | rule | Δ prec. at 70% cov. |
+|---|---|---|---|---|---|
+| `sampled` − `hsrl_soft` (choosing tuples by the votes) | −0.3 | 4/10 | [−1.5, +0.9] | no | +0.5 (8/10) |
+| `sampled` − supported (choosing vs filtering) | −1.4 | 3/10 | [−2.6, −0.1] | no | −0.3 (4/10) |
+| `sampled_interval` − `sampled` (new vs original loss, same sampling) | +1.8 | 8/10 | [+0.0, +3.6] | **pass** | +0.0 (4/10) |
+| `sampled_interval` − interval (what the sampling adds) | +0.3 | 7/10 | [−0.7, +1.3] | no | −0.2 (4/10) |
+
+- **Choosing tuples by the votes does not help HSRL's loss.**
+  - With the original loss, vote-sampled tuples are level with HSRL (−0.3).
+  - They are worse than filtering HSRL's own tuples (−1.4, 3/10; the CI excludes 0 on the negative side).
+  - They do remove the collapse (0/10).
+- **Plan §5's comparison passes: under the same sampling, the interval loss beats the original loss** (+1.8, 8/10).
+  - The CI's lower bound is +0.00, so this is a narrow pass.
+  - The gap is already there after Stage II (+2.3, 8/10).
+- **The sampling adds nothing for the interval loss.** `sampled_interval` − interval is +0.3 (7/10).
+  - `sampled_interval` has the highest mean of any configuration so far (78.3), but it is level with the interval
+    loss on HSRL's own tuples.
+  - The pass therefore says that HSRL's loss does badly on vote-sampled tuples. It does not say that sampling helps.
+- **Pseudo-labels:** precision at 70% coverage moves by at most 0.5 points in any comparison.
+- **Why `sampled` does worse (observation, not tested as a cause).**
+  - The certified negatives are easy. By the last Stage I epoch, 17% of term-1 and 2% of term-3 hinges are still
+    active, against 29% and 6% for HSRL.
+  - Most of the remaining gradient comes from term 2 (39% active). Term 2 is left unfiltered in this design.
+  - A votes-only check on draws 0–4 does not support a second explanation. Term 2 is not much more often
+    contradicted when n and c are certified negatives: 18–24%, against 15–22% for any pair of different-class
+    images, uniform over candidates.
+
+**Reading.** Plan §5's sampling step does not improve on the fixed-sampling results of §12.12–12.15.
+- Choosing tuples by the votes neither helps HSRL's loss nor adds to the interval loss.
+- The one pass compares two losses under vote sampling: the interval loss holds up there, and HSRL's loss does not.
+- Over all MHIST batches, the interval loss (78.0 on HSRL's tuples, 78.3 on vote-sampled ones) is the strongest
+  annotation-aware variant. It is still within the one-point band of the simple vote baselines in §12.15.
+
+### 12.17 Where the paper's MHIST comparison rows come from (review 2026-11-10, no training)
+
+**The paper's MHIST baselines are not its own runs.**
+- Every comparison row of the paper's Table 2 is identical to the digit to Table 3 of Path-CLIP (Lai et al., ECCV
+  2024): supervised 100% (86.0 ± 0.36 / 84.8 / 83.5 / 84.1), FixMatch (70.5), DASH (70.2), FlexMatch (73.1) and
+  Path-CLIP (74.8). The standard deviations match too.
+- Path-CLIP's experiments use a ResNet-50 vision encoder.
+- They evaluate on the official hold-out test set. In their supplementary, zero-shot CLIP predicts SSA for every
+  image (recall 100%) and scores 36.9%, which is the official test set's SSA share (36.8%).
+- Our §12 statement "the full-label pipeline reproduces the paper (84.5 vs 86.0)" therefore matched Path-CLIP's
+  ResNet-50 number, not a run of the HSRL authors.
+
+**The paper's HSRL row appears to come from another test set.**
+- In a binary task, accuracy and macro recall fix both class recalls once the test set's class mix is known. Macro
+  precision and F1 then follow.
+- The paper's HSRL row (86.18 / 84.34 / 83.84 / 83.98) is consistent with an SSA share of about 32%. A random split
+  of all images gives 31.4%; the official test set has 36.8%.
+- The same calculation on our own official-test results returns 37–38%, so the method recovers the right share.
+- This is an inference from means of three runs, so it is suggestive, not proof. Together with §12.14, it suggests
+  the table compares HSRL on an easier split with ResNet-50 baselines on the official one. Only the authors' split
+  can settle it.
+
+**How good can a 10% model be on MHIST? Pathologist reference from the released vote counts** (official test set,
+evaluation only):
+- An average pathologist agrees with the majority of the other six on 78.1% of test images. Against the seven-reader
+  majority, which includes their own vote, it is 82.9%.
+- A new panel of seven would repeat the majority label on about 85–92% of images (84.8% with a uniform prior on each
+  image's SSA rate, 91.8% with the plug-in rate).
+- 16.8% of test images are 4–3 splits. On them every 10% method scores about 55–59%, and full supervision 64.5%.
+- So our 10% models (77–81% accuracy) are already at the level of a single pathologist against a majority. Little
+  room is left on the majority label.
+
+### 12.18 Vote-preserving Stage III, "pseudo-votes" (D51)
+
+Batch 18 has 90 runs in `results/mhist_votes/`, none lost. The first run failed on host memory while I ran tests
+beside it, and was redone unchanged.
+
+HSRL's Stage III discards the vote information twice: it uses hard targets for the labelled images, and hard
+pseudo-labels above τ = 0.85, which also leaves the ambiguous pool images out. The method, `pv_all`, changes Stage III
+only:
+- soft labelled targets;
+- the Stage II model's own probabilities as soft targets for every pool image;
+- no threshold.
+
+The controls change one thing at a time.
+
+Setup and checking:
+- Ten draws. Stage I is reused from each draw's HSRL or interval run, so every HSRL-based run differs from its
+  reference in Stage III only. Stage II test predictions are identical to the reference in 70/70 runs, and the
+  supervised stage of the `supsoft` runs in 20/20.
+- Readings by `analysis/votes_check.py` → `results/mhist_votes_summary/verdict.md`, rules fixed in D51.
+- All 160 new runs of Batches 18–20 re-score from their saved predictions to within 0.00005 of `metrics.json`. The
+  headline differences were recomputed by a second script.
+
+Means over 10 draws. BA = balanced accuracy. SB = soft Brier against the SSA vote share (lower = follows the votes
+more closely). True test SSA share: 36.8%.
+
+| Stage III | BA | acc | SB | predicted SSA % | acc on 4–3 splits |
+|---|---|---|---|---|---|
+| supervised, soft labels (no Stage III, reference) | 76.2 | 78.3 | 0.068 | 35.1 | 56.5 |
+| HSRL `hsrl_soft` (hard targets, τ = 0.85) | 76.8 | 77.2 | 0.088 | 41.4 | 56.4 |
+| soft labelled targets only, no pool (`pv_none`) | 75.7 | 75.7 | 0.075 | 43.0 | 54.8 |
+| + hard pseudo-labels at 0.85 (`pv_softlab`) | 76.5 | 77.0 | 0.078 | 41.3 | 55.6 |
+| + soft pseudo-labels at 0.85 (`pv_softpseudo`) | 75.5 | 76.9 | 0.073 | 38.1 | 56.3 |
+| + soft pseudo-labels, whole pool (`pv_all`, the method) | 74.3 | 77.1 | 0.071 | 32.9 | 58.2 |
+| same, sharpened T = 0.5 (`pv_all_sharp`) | 75.2 | 77.9 | 0.074 | 33.0 | 58.6 |
+| HSRL's rule on the whole pool (`hard_all`) | 75.1 | 77.9 | 0.095 | 32.8 | 58.3 |
+| supervised soft, then Stage III without pool (`supsoft_none`) | 76.5 | 78.4 | 0.068 | 35.8 | 57.0 |
+| supervised soft, then pseudo-votes (`supsoft_pv_all`) | 76.7 | 78.8 | **0.066** | 34.7 | 57.5 |
+| interval Stage I (hard Stage III, reference) | 78.0 | 78.8 | 0.088 | 39.5 | 56.1 |
+| interval Stage I + pseudo-votes (`interval_pv_all`) | 77.3 | 78.7 | 0.067 | 37.4 | 57.0 |
+
+- **R1, the main reading: fails.**
+  - `pv_all` − `hsrl_soft`: SB better (−0.017, 10/10 draws) but BA loss (−2.5, 2/10 higher, CI [−4.0, −0.9]).
+  - The rule needed SB better without a BA loss.
+- **Why balanced accuracy falls: the class mix of the pool.**
+  - The pool has the training partition's mix (29% SSA). Training on all of it moves the predicted SSA share from 41%
+    to 33%. HSRL's own rule on the whole pool does the same (`hard_all`, −1.7).
+  - Plain accuracy does not move (77.1 vs 77.2). SSA recall falls, and that is what balanced accuracy weights.
+  - Part of `hsrl_soft`'s balanced accuracy came from over-predicting SSA (41% against a true 36.8%), the soft-target
+    shift of §12.3.
+  - The whole-pool variants are the best of all on the hardest images: 58.2–58.6% on 4–3 splits, against 56.4%.
+- **R2, does the unlabelled pool add anything: no.**
+  - `pv_all` − `pv_none` is a BA loss (−1.3). `supsoft_pv_all` − `supsoft_none` changes nothing (+0.1).
+  - Soft labelled targets alone already give most of the SB improvement (`pv_none` − `hsrl_soft` −0.013, 10/10).
+- **R3, against plain soft-label training: nothing beats it by the rule.**
+  - `interval_pv_all` comes closest: +1.1 BA (7/10) and the same SB (0.067 against 0.068).
+  - `supsoft_pv_all` has the lowest SB of any model so far (0.066) and +0.5 BA (7/10).
+- **R4, components.**
+  - Soft labelled targets: SB better, BA unchanged.
+  - Soft pseudo-labels at 0.85: BA −1.0 (0/10 higher, CI excludes 0; just short of the loss rule).
+  - Whole pool: BA loss. Sharpening: +0.9 BA (8/10).
+  - Against `hard_all`, pseudo-votes keep the votes: SB −0.023, 10/10.
+- **R5, with the interval Stage I.** `interval_pv_all` − `pv_all` is a BA gain (+3.0, 9/10). `interval_pv_all` −
+  `interval` is BA unchanged (−0.7) with SB better (−0.021, 10/10).
+  - It is the only variant that keeps the predicted SSA share near the truth (37.4%).
+  - It is the best-balanced HSRL model so far: accuracy and balanced accuracy of the interval loss, and the vote
+    tracking of soft-label training.
+
+**Reading.** Keeping the votes through Stage III does what it should for the votes: models end up following the
+pathologists' vote share as closely as soft-label training does. It does not improve the majority-label diagnosis,
+and the unlabelled pool adds nothing measurable on top. The balanced-accuracy loss of the HSRL version comes from
+the pool's class mix, not from the soft targets. With the interval Stage I, the class mix stays right and nothing is
+lost.
+
+### 12.19 One output per pathologist on Gleason: real vs shuffled reader identities (D52)
+
+Batch 19 has 60 runs in `results/gleason_readers/`: 3 folds × 5 seeds × 2 models × 2 identity versions, none failed.
+Instead of one output for the vote share, the model predicts each pathologist's own vote.
+- `heads`: a separate output per pathologist.
+- `bias`: one shared output with a per-pathologist scale and bias.
+- Prediction: the mean over pathologists, with no reader information about the test patch.
+- Matched baseline: soft-label supervised training with the same schedule, patches, seed and batch order. It is this
+  model with every pathologist tied to one output.
+- Shuffled identities: votes reassigned within each patch, redrawn per seed.
+- Readings by `analysis/readers_check.py` → `results/gleason_readers_summary/verdict.md`.
+
+| model | identities | BA | acc | acc split-vote | Brier | SB | per-reader log loss |
+|---|---|---|---|---|---|---|---|
+| supervised, hard labels | – | 78.1 | 79.3 | 66.2 | 0.171 | 0.138 | 0.968 |
+| supervised, soft labels (tied) | – | 78.1 | 79.9 | 65.5 | 0.142 | 0.103 | **0.541** |
+| one head per pathologist | real | 78.7 | 80.2 | 66.8 | 0.143 | 0.106 | 0.661 |
+| one head per pathologist | shuffled | 78.6 | 80.1 | 66.7 | 0.142 | 0.104 | 0.709 |
+| shared output + per-pathologist bias | real | **78.8** | 80.0 | 66.1 | 0.143 | 0.105 | 0.602 |
+| shared output + per-pathologist bias | shuffled | 78.2 | 79.9 | 65.3 | 0.143 | 0.103 | 0.558 |
+
+- **R1: reader models do not beat soft-label training by the rule.**
+  - One head per pathologist: +0.6 BA, 12/15 pairs higher, CI [+0.1, +1.1]. The fold means are +1.1 / +0.7 / −0.1,
+    and the mean misses the +1.0 bar.
+  - Per-pathologist bias: +0.6 (9/15). Neither changes calibration.
+- **R2: real identities change something measurable, but small.**
+  - In the bias model, real − shuffled is +0.6 BA in 14/15 pairs and in all three folds, CI [+0.4, +0.8]. That is
+    consistent and clear of zero, but under the +1.0 bar.
+  - In the heads model it is +0.1 (8/15).
+  - With one head per pathologist, real identities predict each pathologist's own test votes better than shuffled
+    ones: per-reader log loss −0.048, lower in 15/15.
+  - This is the first measurable effect of reader linkage in the project. Every pairwise-agreement use of linkage
+    was null (§9, §12.12).
+- **R4: the model finds Map1's bias, as expected before running.** Learned bias toward G4/5, mean of 15 runs:
+
+  | pathologist | real identities | shuffled |
+  |---|---|---|
+  | Map1 | 1.64 | 0.40 |
+  | Map2 | 0.67 | 0.46 |
+  | Map3 | 0.17 | 0.32 |
+  | Map4 | 0.02 | 0.43 |
+  | Map5 | −0.44 | 0.35 |
+  | Map6 | −0.47 | 0.42 |
+
+  The run-to-run SD of Map1's bias is 0.04. Shuffling the identities removes the pattern, as it must. This matches §8
+  (Map1 grades up) from a completely different angle.
+- **But the per-pathologist outputs are overconfident.**
+  - Every reader model predicts the individual pathologists' votes worse than the tied soft-label model (0.60–0.71
+    against 0.54).
+  - The per-pathologist parameters fit the ~100–470 labelled votes of each pathologist too sharply (learned scales
+    0.8–2.7).
+  - So identity carries real information about who votes how, but a model with this many free parameters per
+    pathologist does not turn it into better predictions of those votes.
+
+**Reading.** Modelling each pathologist directly is the first use of reader identity in this project that gives a
+consistent signal. It recovers Map1's known upgrading (bias 1.64 against at most 0.67 for the others). It gives a
+small, consistent balanced-accuracy edge over shuffled identities (+0.6, 14/15). The diagnosis gain over plain
+soft-label training stays under one point.
+
+### 12.20 FixMatch with our backbone on MHIST (D53)
+
+Batch 20 has 10 runs in `results/mhist_fixmatch/`, all completed.
+- FixMatch (Sohn et al. 2020) with our EfficientNet-B2, data, splits, augmentation and evaluation.
+- FixMatch defaults where they fit: τ = 0.95, λ_u = 1, RandAugment plus erasing.
+- 32 labelled and 32 pool images per step, 1,800 steps, constant AdamW lr 1e-4, last step evaluated.
+- The batch size and step count were set by the pre-registered memory and time rule. Nothing was tuned.
+- Readings by `analysis/fixmatch_check.py` → `results/mhist_fixmatch_summary/verdict.md`.
+
+| method | BA | acc | macro F1 | SB | predicted SSA % |
+|---|---|---|---|---|---|
+| supervised, hard labels | 75.0 | 77.3 | 75.3 | 0.123 | 34.6 |
+| supervised, soft labels | 76.2 | 78.3 | 76.4 | 0.068 | 35.1 |
+| HSRL, paper settings | 74.7 | 77.5 | 75.0 | 0.109 | 32.8 |
+| HSRL, soft Stage II | 76.8 | 77.2 | 76.0 | 0.088 | 41.4 |
+| **FixMatch, our backbone** | **78.3** | **81.0** | **78.9** | 0.119 | 32.2 |
+| paper: FixMatch (from Path-CLIP, ResNet-50) | – | 70.5 | 69.1 | – | – |
+| paper: HSRL | – | 86.18 | 83.98 | – | – |
+
+- **R1: FixMatch beats supervised training with hard labels: +3.3 BA, 9/10 draws, CI [+0.8, +5.8] (passes).**
+  Against soft-label supervised training it is +2.1 BA and +2.7 accuracy (7/10, misses the rule).
+- **R2: with a matched backbone and evaluation, the paper's ordering reverses.**
+  - FixMatch beats HSRL in 10/10 draws: +3.5 BA and +3.5 accuracy. HSRL with soft Stage II is also behind (−1.5 BA,
+    2/10).
+  - In the paper, HSRL beats FixMatch by 15.7 accuracy points. That FixMatch row is Path-CLIP's ResNet-50 (§12.17).
+- **R3:** the pseudo-votes models are also behind FixMatch on balanced accuracy (−1.6 to −3.9).
+- **Best accuracy so far:** 81.0% on the official test set, the best of any 10% method we have run on the official
+  split (draws 74.9–85.2).
+- **Caveats.**
+  - FixMatch costs more compute: 687 s per run against 208 s for HSRL with its own Stage I.
+  - It is far from its usual length (1,800 steps against 2^20 on CIFAR), so it may be under-trained, not overtrained.
+  - Its predictions are poorly matched to the votes (SB 0.119, close to hard-label supervised training).
+  - Pseudo-labels: 90% of the pool is above τ by the end, 24% of it SSA, against 29% in the training partition.
+
+**Reading.** A standard semi-supervised method with our backbone, run with default settings, beats HSRL clearly on
+the paper's own benchmark and metric. The paper's headline comparison mixes backbones and probably test sets
+(§12.17). On a matched comparison, HSRL is not ahead of the semi-supervised state of the art; it is about 3.5 points
+behind it.
+
+### 12.21 Frozen pathology foundation-model features on 100 MHIST draws (D54, exploratory pilot)
+
+The D40 frozen-feature pilot, with the same heads, probe and tuples, on 100 labelled draws (draws 0–9 identical to
+the main ones), one seed each. Two feature sets:
+- Phikon: Owkin's iBOT ViT-B/16 trained on TCGA, through the public timm port. The gated models need a Hugging Face
+  login and were not used.
+- ImageNet EfficientNet-B2 as reference.
+
+Results in `results/pilot_fm_mhist/`, `results/pilot_in_mhist_d100/` and `results/pilot_fm_summary/verdict.md`. All
+1,000 saved prediction sets re-score exactly.
+
+| features | linear probe, hard | linear probe, soft | HSRL terms 1+3 head | interval head | worst-case head |
+|---|---|---|---|---|---|
+| ImageNet EfficientNet-B2 | 72.0 | 68.5 | 71.6 | 73.4 | **73.6** |
+| Phikon | 69.1 | 66.1 | 69.5 | 71.9 | 71.7 |
+
+Balanced accuracy, mean over 100 draws.
+
+- **Pre-registered criterion: not met on either feature set.**
+  - The criterion is ≥ +1 point over the best baseline in ≥ 80/100 draws.
+  - The interval head reaches it in 70/100 draws on Phikon, mean +2.4, CI [+1.9, +2.9]. On ImageNet it is 63/100,
+    mean +1.4, CI [+1.1, +1.8].
+  - With 100 draws the interval and worst-case heads are clearly better than the probes (CIs exclude 0). They are not
+    better by the pre-registered margin in enough draws.
+- **Phikon came out below ImageNet with every head, by 1.5–2.9 points (16–28/100 draws higher).** That is probably
+  not the features.
+  - With all 2,175 training labels and standardised features, a logistic probe gives Phikon 79.7 and ImageNet 79.3.
+    This was a diagnostic only.
+  - Phikon's raw features have about 5× the spread of the ImageNet ones (SD 1.75 against 0.34). The pilot uses raw
+    features, with learning rates chosen for the ImageNet scale.
+  - So the 10% comparison is confounded by feature scale, a choice the pilot never fixed. A rerun with standardised
+    features would settle it; it is not pre-registered and has not been run.
+- Soft-target probes are again 3.0–3.4 points below hard ones on balanced accuracy, with both feature sets.
+
+**Reading.** The 100 draws confirm the D40 pattern with tight intervals. On frozen features, the counts-only interval
+loss beats probes and HSRL's own terms by about 1.5–2.5 points, but not by the pre-registered margin. Fine-tuned
+pipelines (§12.18–12.20, balanced accuracy 74–78) stay above every frozen-feature head (at most 73.6). The pilot does not show that a pathology
+foundation model helps here, because of the scale confound.
+
 ---
 
 ## 13. Summary
@@ -1264,8 +1739,8 @@ labels (exploratory). On Gleason they end level with it.
     the shift in place at the same number of readers per patch.
 11. **The collapse does not explain everything (§11).** On 1024 px tiles Stage I does not collapse, and HSRL is still
     level with supervised training.
-12. **MHIST (§12): the full-label pipeline reproduces the paper (84.5 vs 86.0 accuracy), HSRL at 10% labels does not
-    (77.6 vs 86.18).** As on Gleason, HSRL is level with supervised training on the same labels (+0.8) and better
+12. **MHIST (§12): the full-label pipeline reproduces the paper's reference (84.5 vs 86.0 accuracy; that 86.0 is
+    Path-CLIP's ResNet-50 result, §12.17), HSRL at 10% labels does not (77.6 vs 86.18).** As on Gleason, HSRL is level with supervised training on the same labels (+0.8) and better
     calibrated. The plain supervised 10% baseline, absent from the paper, beats the paper's semi-supervised baselines.
     Plain supervised training does not reach 86% even with all labels (84.5%). Soft labels again give the best
     calibration and shift soft-target HSRL toward the positive class. The exact counts-only census repeats the Gleason
@@ -1300,15 +1775,85 @@ labels (exploratory). On Gleason they end level with it.
     shift: every vote-informed variant lands +0.7 to +1.3 above HSRL, random selection +0.0, and only one variant (4g
     margin, 9/10) clears the bar. On MHIST these variants end about 1.5 points above supervised training with soft
     labels (exploratory). A rerun alone moves a draw's score by 1.4 points on average.
+20. **No protocol we can construct reproduces the paper's MHIST table (§12.14, D48).** A random split with 10% of all
+    images labelled brings HSRL to 83.8 (paper 86.18) but brings supervised 10% to 83.9 as well. Picking the epoch on
+    the test set adds +0.4, and test images in the pseudo-label pool add +0.5. Only the transductive random-split
+    condition gets HSRL within 2 points (84.3, by 0.1), and the ablations miss there. Stage I's gain over w/o Stage I
+    is reproduced (+3.8 to +7.3, paper +5.0). Part of it may come from the ablation's unconverged Stage II classifier
+    (§12.8). HSRL beating triplet-only (paper +2.8; ours −0.7 to +0.4) and matching
+    full supervision (paper −0.2; ours +4.0 to +6.9 behind) appear under no protocol.
+21. **The plan's losses do not beat simpler uses of the votes (§12.15, D49).**
+    - Agreement weighting (+0.7 over HSRL) and the published InML loss (+0.4) end within a point of supported
+      ordering (+1.0) and the interval loss (+1.2). No plan loss beats either by the rule.
+    - Supported ordering does beat HSRL without term 2 (+1.3, 9/10), so its gain is not just the removal of term 2.
+    - Dropping the contradicted constraints leaves pseudo-label precision unchanged (+0.2).
+    - The LP relaxation changes nothing measurable and is 36% faster.
+    - The supported-ordering gain grows at τ = 0.70 (+1.5, 8/10) and vanishes at 0.95 (+0.0).
+22. **Choosing tuples by the votes adds nothing (§12.16, D50).**
+    - With HSRL's loss, vote-sampled tuples are level with HSRL (−0.3) and below filtering (−1.4).
+    - With the interval loss they reach 78.3, the best mean so far. That is +1.8 over HSRL's loss on the same
+      tuples (8/10, passes), but only +0.3 over the interval loss on HSRL's own tuples.
+    - So the interval loss holds up under vote sampling and HSRL's loss does not. The sampling itself does not help.
+23. **The paper's MHIST baselines come from another paper (§12.17).**
+    - Its supervised-100%, FixMatch, DASH, FlexMatch and Path-CLIP rows are Path-CLIP's ResNet-50 results, digit for
+      digit.
+    - The HSRL row's own metrics fit a test set with about 32% SSA, which is a random split; the official test set
+      has 36.8%.
+    - A single pathologist agrees with the other six on 78% of test images, the level our 10% models already reach.
+24. **Keeping the votes in Stage III follows the votes, not the diagnosis (§12.18, D51).**
+    - Pseudo-votes make HSRL track the vote share as closely as soft-label training (10/10 draws).
+    - But they lose 2.5 points of balanced accuracy. Training on the whole pool, which is 29% SSA, pulls the
+      predicted SSA share from 41% to 33%. Plain accuracy is unchanged.
+    - The unlabelled pool adds nothing measurable.
+    - With the interval Stage I the class mix stays right (77.3 balanced accuracy, best vote tracking of any HSRL
+      variant).
+25. **One output per pathologist gives the first measurable effect of reader identity (§12.19, D52).**
+    - The model learns Map1's upgrading only with real identities (bias 1.64 against 0.40 shuffled).
+    - Real beats shuffled by +0.6 balanced accuracy in 14/15 pairs.
+    - The gain over soft-label training (+0.6) misses the +1.0 bar. The per-pathologist outputs are overconfident.
+26. **FixMatch with our backbone beats HSRL in 10/10 draws (§12.20, D53).**
+    - +3.5 balanced accuracy and +3.5 accuracy, with default settings and about 3× the compute.
+    - 81.0% accuracy, the best 10% result on the official split. The paper's FixMatch row was 70.5%, from a ResNet-50.
+    - The paper's main comparison does not survive a matched backbone and evaluation.
+27. **Frozen-feature pilot on 100 draws (§12.21, D54, exploratory).**
+    - The interval head beats the probes by 1.4–2.8 points with tight intervals, but misses the pre-registered
+      margin.
+    - Phikon features score below ImageNet ones at 10% labels. They tie with all labels and standardisation, so the
+      gap is probably feature scale, not the features.
 
 ## 14. Possible next steps (not run)
-- **MHIST gap (§12.6, §12.10):** the label curve, three protocol checks and a random split are done. The random split
-  explains about half of the level but not the pattern. The most useful next step is to ask the authors (via the
-  supervisor) for their 10% split, test set, input size, augmentation and model-selection rule. Further guessing is
-  unlikely to pay off.
-- **Annotation-aware Stage I losses (§12.12–12.13, done).** All versions from the plan were tested inside full HSRL,
-  on 10 MHIST draws with a rerun control, and with the certified gap as a margin. None beats HSRL by the pre-registered
-  standard beyond fixing its collapse and a shift of about one point. Options left, each needing the go-ahead:
+- **New reference baseline: FixMatch (§12.20).** Any method claim on MHIST now has to beat FixMatch with the same
+  backbone. (A stronger FixMatch, with EMA, cosine decay, distribution alignment and longer training, was run as a
+  separate additional experiment: §15. FixMatch+ with soft labelled targets, "VoteMatch", followed as §17, and on
+  the paper-like protocol as §20.) Natural next runs, each needing the go-ahead:
+  - FixMatch with soft labelled targets, and with pseudo-votes instead of hard pseudo-labels: a vote-preserving
+    FixMatch, which joins §12.18 and §12.20;
+  - HSRL with a compute budget matched to FixMatch (for example a longer Stage III), to separate method from compute;
+  - FixMatch on Gleason, folds 0–2 × 5 seeds.
+- **Reader models (§12.19):**
+  - use the learned per-pathologist biases to predict a de-biased consensus, without Map1's offset;
+  - regularise the per-pathologist parameters, which are overconfident.
+- **Frozen-feature pilot (§12.21):** rerun with standardised features before reading anything into Phikon vs ImageNet.
+  It is cheap (about 40 min) but not pre-registered.
+- **Class mix in Stage III (§12.18):** if the pool is used, its class mix must be handled explicitly, for example by
+  reweighting pseudo-targets to the labelled prior. The labelled prior uses labelled votes only, so this stays within
+  the leakage rule.
+- **MHIST gap (§12.6, §12.10, §12.14):** the label curve, the single protocol checks, a random split and the combined
+  search (D48) are done. No legitimate or test-set protocol reproduces the paper's table; the best one closes the level
+  gap to about 2 points but not the pattern. Further protocol guessing will not settle it. What remains is to ask the
+  authors (via the supervisor) for their 10% split, test set, augmentation, model-selection rule and code. Until
+  then, compare against the paper with paired runs on a stated protocol: official split for the main table, A_rs as
+  the closest-to-paper sensitivity check.
+- **Annotation-aware Stage I losses (§12.12–12.13, §12.15, done).** All versions from the plan were tested inside full
+  HSRL:
+  - on 10 MHIST draws with a rerun control;
+  - with the certified gap as a margin;
+  - against agreement weighting and InML;
+  - with the term-2, contradicted-constraint, relaxation and threshold checks;
+  - with supported-order sampling (§12.16).
+
+  None beats HSRL by the pre-registered standard beyond fixing its collapse and a shift of about one point. None beats
+  the simple or published vote baselines. Options left, each needing the go-ahead:
   (a) write the result up with the census (§4, §12.4) as its motivation and the propositions (vote bounds, certificate,
   joint ≤ pairwise) as its theory; (b) 20–25 MHIST draws of HSRL, supported ordering, the extreme-vote control and
   random selection, to decide whether the one-point shift is real (about 3 h per 10 extra draws); (c) a dataset where
@@ -1317,8 +1862,400 @@ labels (exploratory). On Gleason they end level with it.
 - **Gleason same-reader pilot** (cores read by the same pathologists only): less pressing after §12.9 and §12.12, since
   linkage made no difference in either the pilot or full HSRL.
 - Reweight or recalibrate Map1's votes instead of removing them, to keep its coverage without its bias (§10).
-- Run a FixMatch-type baseline, to compare with the paper's own baselines.
+- ~~Run a FixMatch-type baseline~~: done (§12.20).
 - Test the term-2 mechanism hypothesis directly, e.g. by logging how far term-2 gradients oppose term-1 gradients on
   same-class pairs, or run an "escape-aware" schedule that stops Stage I a fixed number of epochs after escape.
 - Split-vote patches are where all current methods stall, the annotation-aware losses included (split-vote accuracy
   0.63–0.65 on Gleason in §12.12).
+
+---
+
+## 15. ADDITIONAL EXPERIMENT (not part of the professor's extension plan): FixMatch+ on MHIST (D57)
+
+> **Separate from everything above.** This section is not a test of the professor's extension plan and none of its
+> numbers enter §1–§14. It tests a stronger version of the FixMatch baseline (§12.20). Its runs are in
+> `results/fixmatch_plus/` and its readings in [fixmatch_plus_summary/verdict.md](fixmatch_plus_summary/verdict.md).
+> It used no plan loss and changed none of the plan's files or results. Pre-registration:
+> [ASSUMPTIONS.md](../ASSUMPTIONS.md) D57. Run 2026-11-27 22:48 to 2026-11-28 09:58, paused by the user 01:03–02:45;
+> 30/30 runs finished.
+
+**What was tested.** The FixMatch of §12.20 (D53) used a constant learning rate and evaluated the weights from its last
+step. Three standard FixMatch / ReMixMatch settings were added one at a time, then the training length was doubled:
+- `fm_ema`: evaluate a moving average of the weights (decay 0.999), as the FixMatch paper does;
+- `fm_ema_cos`: + cosine learning-rate decay;
+- `fm_ema_cos_da`: + distribution alignment of the pseudo-labels to the class mix of the labelled images
+  (labelled votes only, within the leakage rule);
+- `fm_ema_cos_da_long`: + twice the steps (3,600).
+
+Everything else is as in D53 (backbone, data, mu = 1, threshold 0.95, batch 32, augmentations).
+
+**Selection (validation only, official split, draws 0–4).** Rule fixed in advance: the simplest version within 0.25
+points of the best mean validation balanced accuracy.
+
+| version | mean val bal acc |
+|---|---|
+| FixMatch as in D53 | 79.03 |
+| + EMA | 78.30 |
+| + cosine | 78.69 |
+| + distribution alignment | 78.99 |
+| + twice the steps | **79.68** (chosen) |
+
+**Official split, 10 draws (test set).**
+
+| method | bal acc | SD | worst draw | acc | soft Brier | predicted SSA % |
+|---|---|---|---|---|---|---|
+| FixMatch+ (chosen) | 79.70 | 3.35 | 74.18 | 81.73 | 0.109 | 34.5 |
+| FixMatch (D53) | 78.26 | 3.48 | 72.56 | 80.99 | 0.119 | 32.2 |
+| HSRL, soft Stage II | 76.80 | 2.58 | 73.10 | 77.21 | 0.088 | 41.4 |
+| Supervised, soft targets | 76.19 | 2.00 | 73.66 | 78.29 | 0.068 | 35.1 |
+
+The official test set is 36.8% SSA.
+
+| comparison (balanced accuracy unless stated) | draws | mean | higher | 95% CI | rule | verdict |
+|---|---|---|---|---|---|---|
+| **FixMatch+ − FixMatch (primary)** | 5–9 (held out) | +1.65 | 3/5 | [−1.70, +5.00] | ≥ +1.0, ≥ 4/5 | **not passed** |
+| FixMatch+ − FixMatch | 0–9 | +1.43 | 7/10 | [−0.09, +2.96] | ≥ +1.0, ≥ 8/10 | not passed |
+| FixMatch+ − FixMatch, accuracy | 5–9 | +1.00 | 3/5 | [−0.65, +2.65] | reported | — |
+| FixMatch+ − HSRL soft | 0–9 | +2.90 | 8/10 | [+0.88, +4.92] | ≥ +1.0, ≥ 8/10 | passed |
+
+The 10-draw view is biased upwards, because draws 0–4 helped choose the version.
+
+**Paper-like protocol (random split, 10% of all images labelled, draws 0–4; D48 / D55).**
+
+| method | accuracy | bal acc | SD of bal acc | worst draw (bal acc) |
+|---|---|---|---|---|
+| FixMatch+ (chosen) | **86.43** | 83.95 | 0.89 | 82.54 |
+| FixMatch (D55) | 85.38 | 81.95 | 1.65 | 79.68 |
+| HSRL (D48) | 83.77 | 80.12 | 1.07 | 79.06 |
+| HSRL, soft Stage II (D55) | 83.69 | 81.19 | 1.16 | 79.98 |
+
+| comparison | metric | mean | higher | 95% CI | verdict (≥ +1.0, ≥ 4/5) |
+|---|---|---|---|---|---|
+| FixMatch+ − FixMatch | accuracy | +1.04 | 5/5 | [−0.07, +2.16] | passed |
+| FixMatch+ − FixMatch | bal acc | +2.00 | 5/5 | [+0.79, +3.21] | passed |
+| FixMatch+ − HSRL | accuracy | +2.66 | 5/5 | [+1.03, +4.29] | passed |
+
+**Reading.**
+- **Against HSRL:** FixMatch+ clearly beats HSRL on both protocols: +2.9 balanced accuracy on the official split
+  (8/10), +2.7 accuracy on the paper-like protocol (5/5).
+- **Against plain FixMatch:** it is about 1–2 points better on average, and better on all 5 paper-like draws. But the
+  primary pre-registered test on held-out draws did not pass (3/5 draws), so the gain is not established.
+- **Against the paper:** paper-like accuracy is 86.43% against the paper's 86.18%. That is level, not a clear win:
+  2 of 5 draws are above 86.18 (range 85.57–87.51), and the paper's test set is not ours.
+- **Which settings helped:** the averaged weights alone did not help on validation (−0.7). The gain came with the full
+  combination and the longer training. Distribution alignment moved the predicted SSA share from 32.2% to 34.5%
+  (test set 36.8%) and improved the soft Brier score (0.119 → 0.109). Both are still worse than soft-label HSRL and
+  supervised training (0.088 / 0.068).
+- **Cost:** about 23 min per run against about 11 min for D53's FixMatch.
+- **Votes:** none of this uses the reader votes beyond the labelled images' class mix. It is a stronger baseline, not
+  a vote-aware method.
+
+**How this is kept separate from the professor's plan and from future runs of the authors' code.**
+- Code: only `hsrl/fixmatch.py` (method `fixmatch`, options off by default), `configs/fixmatch_plus_mhist.yaml`,
+  `analysis/fixmatch_plus_check.py`, the `fixmatch_plus` parts of `scripts/run_queue.py` and
+  `tests/test_fixmatch_plus_d57.py`. The HSRL stages (`hsrl/stages.py`), the plan's losses (`hsrl/losses.py`) and their
+  configs were not changed by this experiment.
+- Results: only `results/fixmatch_plus/` and `results/fixmatch_plus_summary/`. No plan summary reads them.
+- Documents: reported only in this section, the D57 entry of ASSUMPTIONS.md, and pages or slides headed
+  "Additional experiment".
+- When the authors' HSRL code arrives, the professor's plan is run on it in its own folder and results root (see
+  the separation rule). Those results are compared with the authors' HSRL, not with FixMatch+.
+
+---
+
+## 16. ADDITIONAL ANALYSIS (no training; not part of the professor's plan): what the trained models give for free (D58)
+
+> **Separate from the professor's plan** (SEPARATION RULE). Pre-registered in [ASSUMPTIONS.md](../ASSUMPTIONS.md) D58;
+> tables in [posthoc_summary/verdict.md](posthoc_summary/verdict.md). Run 2026-12-07. The 75 saved MHIST models (official
+> split: 6 methods × 10 draws; paper-like protocol: 3 methods × 5 draws) were re-scored. The plain view reproduces every
+> saved prediction within 0.0015.
+
+**No free gain for FixMatch+.** All pre-registered readings fail (PASS = mean ≥ +1.0 and ≥ 8/10, or ≥ 4/5):
+
+| FixMatch+ | change in balanced accuracy | draws higher |
+|---|---|---|
+| test-time augmentation (8 rotations and flips) | +0.08 | 6/10 |
+| decision threshold chosen on validation | −0.49 | 6/10 |
+| both | −0.03 | 6/10 |
+| ensemble with FixMatch and HSRL soft (same labels) | +0.29 | 6/10 |
+| paper-like protocol, TTA (accuracy) | +0.20 | 2/5 |
+
+On the paper-like protocol FixMatch+ with TTA averages 86.63% accuracy (draws 85.67–88.02, 3/5 above 86.18). This is
+descriptive only, and TTA did not pass its own test there.
+
+**TTA helps the weaker models (descriptive, not pre-registered):** +1.6 balanced accuracy for HSRL soft, +1.9 for
+supervised soft, +1.0 for HSRL, +0.9 for the interval loss (means of 10 draws). FixMatch-type training already makes
+the model insensitive to rotations and flips, because its strong augmentation includes them.
+
+**Where the models fail (D1).** Accuracy against the majority and mean confidence, by how the 7 pathologists split:
+
+| method | right on 4–3 | confident on 4–3 | right on 7–0 | confident on 7–0 |
+|---|---|---|---|---|
+| FixMatch+ | 61.0% | 91.8% | 90.5% | 96.5% |
+| FixMatch | 61.0% | 93.0% | 89.4% | 96.8% |
+| HSRL soft | 56.4% | 78.5% | 87.8% | 85.7% |
+| supervised, soft targets | 56.5% | 66.4% | 87.6% | 78.7% |
+
+On images the pathologists themselves split 4–3 (57% agreement), FixMatch+ is right 61% of the time but 92% sure.
+Its confidence hardly depends on how much the experts agree (92% → 97%).
+
+**A free fix for that (D2).** A single temperature fitted on the validation labels cuts FixMatch+'s soft Brier
+against the vote share from 0.109 to 0.064 (T = 4.1). That is below soft-label supervised training (0.068), and it
+needs no training. VoteMatch (D59) is therefore also judged against temperature-scaled FixMatch+ (reading H2T).
+
+---
+
+## 17. ADDITIONAL EXPERIMENT (not part of the professor's plan): VoteMatch on MHIST (D59)
+
+> **Separate from the professor's plan** (SEPARATION RULE). Pre-registered in [ASSUMPTIONS.md](../ASSUMPTIONS.md) D59,
+> including reading H2T, which was added after D58 and before any VoteMatch result. Tables in
+> [votematch_summary/verdict.md](votematch_summary/verdict.md) and [votematch_summary/per_draw.csv](votematch_summary/per_draw.csv).
+> Run 2026-12-07 04:06–14:43; 20/20 runs, official split, draws 0–9, paired with D57's FixMatch+ on the same draws
+> and seeds. The summary matches every run's own `metrics.json` within 0.005 points.
+
+**What was tested.** Two versions of FixMatch+, fixed in advance with no tuning:
+- `vm_soft`: the labelled images are trained towards their vote share q instead of the majority label (labelled votes
+  only).
+- `vm_full`: vm_soft plus an "unsure-image" term: unlabelled images below the confidence threshold, which FixMatch
+  ignores, add KL(p_weak ‖ p_strong). No vote of an unlabelled image is used.
+
+**Methods** (official split, mean of 10 draws; final EMA models):
+
+| method | bal acc | SD | worst | acc | soft Brier | soft Brier, val. temperature | right on 4–3 | confident on 4–3 | predicted SSA |
+|---|---|---|---|---|---|---|---|---|---|
+| VoteMatch, soft targets only (vm_soft) | **81.5** | 3.3 | 75.9 | **83.5** | 0.064 | **0.058** | 61.5% | 74.9% | 34.2% |
+| VoteMatch, + unsure-image term (vm_full) | 76.9 | 3.8 | 72.2 | 80.6 | **0.063** | 0.066 | 61.7% | 65.7% | 29.0% |
+| FixMatch+ (D57) | 79.7 | 3.4 | 74.2 | 81.7 | 0.109 | 0.064 | 61.0% | 91.8% | 34.5% |
+| FixMatch (D53) | 78.3 | 3.5 | 72.6 | 81.0 | 0.119 | 0.069 | 61.0% | 93.0% | 32.2% |
+| HSRL, soft Stage II | 76.8 | 2.6 | 73.1 | 77.2 | 0.088 | 0.082 | 56.4% | 78.5% | 41.4% |
+| supervised, soft targets | 76.2 | 2.0 | 73.7 | 78.3 | 0.068 | 0.077 | 56.5% | 66.4% | 35.1% |
+
+**Pre-registered readings** (against FixMatch+, paired over 10 draws):
+
+| reading | vm_full (primary) | vm_soft (secondary) |
+|---|---|---|
+| H1 balanced accuracy ≥ −0.5 | **no**: −2.76 (3/10) | PASS: +1.79 (7/10), 95% CI [−0.80, +4.38] |
+| H2 soft Brier ≤ −0.010, lower in ≥ 8/10 | PASS: −0.046 (10/10) | PASS: −0.045 (10/10) |
+| H2T the same after a validation temperature on both | no: +0.001 (5/10) | no: −0.006 (8/10) |
+| H3 balanced accuracy ≥ +1.0, higher in ≥ 8/10 | no | **no**: +1.79 but 7/10 |
+
+**Primary finding: does not hold.** The pre-registered main version, vm_full, loses 2.8 points of balanced accuracy
+against FixMatch+.
+
+**Reading.**
+- **The unsure-image term hurts.** Against vm_soft it costs 4.55 points of balanced accuracy (2/10 draws higher). It
+  lowers the predicted SSA share from 34.2% to 29.0% and SSA recall from 74.0% to 63.1% (HP recall 89.0% → 90.8%).
+  Its exact cause is untested.
+- **Soft targets are the promising part.** vm_soft has the highest balanced accuracy of any 10%-label method on the
+  official split in this project: 81.5, against 79.7 for FixMatch+ (+1.8, 7/10) and 76.8 for HSRL soft (+4.7, 9/10,
+  not pre-registered). Accuracy is higher than FixMatch+ in 8/10 draws (83.5 against 81.7). By the pre-registered
+  rule (8/10 draws), the gain is not established.
+- **Confidence follows the votes, but mostly as a temperature would.** vm_soft halves the soft Brier against the
+  vote share (0.064 against 0.109, 10/10 draws). On 4–3 images it is 75% confident instead of 92%. After a
+  validation temperature on both models the difference shrinks to −0.006, short of the −0.010 bar (H2T).
+- **Not established and not claimed:** that VoteMatch beats FixMatch+, or that it follows the votes better than
+  temperature-scaled FixMatch+. A rerun on further draws, or on the authors' split, would settle the accuracy gain.
+
+**Separation.** Code: `hsrl/fixmatch.py` (option `uncertain_weight`, off by default), `configs/votematch_mhist.yaml`,
+`analysis/votematch_check.py`, the `votematch` parts of `scripts/run_queue.py`, `tests/test_votematch_d59.py`.
+Results only in `results/votematch/` and `results/votematch_summary/`; no plan summary reads them. Reported only
+here, in ASSUMPTIONS D59 and on pages or slides headed "Additional experiment".
+
+---
+
+## 18. Post-hoc views of the professor's plan (D60 part A; no training, plan runs only)
+
+> Chosen on 2026-12-11, after every result was known, for the final presentation: descriptive, not pre-registered. The
+> verdicts of §12.12–12.16 and the night 1 / night 2 summaries stay the verdicts. Tables in
+> [plan_forest_summary/report.md](plan_forest_summary/report.md); recorded in [ASSUMPTIONS.md](../ASSUMPTIONS.md) D60.
+> No FixMatch, FixMatch+ or VoteMatch file is read. p = two-sided exact sign test over paired draws or runs (ties
+> dropped); 95% intervals are paired t-intervals and optimistic (one MHIST test set; three Gleason test-slide sets).
+
+**The plan's gain in every setting.** Balanced accuracy, plan loss minus HSRL with soft Stage II (the plan's matched
+baseline, only Stage I differs):
+
+| setting | supported ordering | interval loss |
+|---|---|---|
+| MHIST, official split (10 draws) | +1.02 [−0.23, +2.27], 7/10, p = 0.34 | +1.16 [−0.27, +2.59], 6/10, p = 0.75 |
+| MHIST, paper-like protocol (5 draws) | +0.37 [−2.39, +3.13], 3/5, p = 1.00 | +0.70 [−0.74, +2.14], 3/5, p = 1.00 |
+| Gleason2019 (15 runs) | +1.48 [+0.34, +2.62], 11/15, p = 0.12 | +1.04 [−0.51, +2.60], 10/15, p = 0.30 |
+
+All six estimates are positive; only one interval excludes zero, and no single comparison reaches p < 0.05. Against
+HSRL with the paper's settings (hard Stage II targets) the picture splits by dataset: on MHIST +3.09 and +3.23 (both
+10/10, p = 0.002); on Gleason +0.38 and −0.06, because the soft Stage II the plan prescribes costs about a point on
+Gleason (§6).
+
+**Sign tests next to the pass rule.** The pass rule (mean ≥ +1.0 and higher in ≥ 8/10, 12/15 or 4/5) is about size
+and consistency; the sign test asks how surprising the count of wins would be if the methods were equal. With 5 draws
+the smallest possible p is 0.0625.
+
+| comparison | where | Δ | higher | p | pass rule |
+|---|---|---|---|---|---|
+| supported (counts only) − HSRL soft | Gleason, 15 runs | +2.02 | 12/15 | 0.035 | PASS (night 1) |
+| interval − HSRL, paper settings | paper-like, 5 draws | +1.77 | 5/5 | 0.062 | PASS (night 1) |
+| supported − HSRL, paper settings | paper-like, 5 draws | +1.44 | 4/5 | 0.375 | PASS (night 1) |
+| supported − supervised soft | MHIST official, 10 draws | +1.62 | 9/10 | 0.021 | descriptive |
+| pseudo-label precision at 70% coverage, supported − HSRL soft | Gleason, 15 runs | +2.47 | 13/15 | 0.007 | descriptive |
+| the same, interval − HSRL soft | Gleason, 15 runs | +2.66 | 12/15 | 0.035 | descriptive |
+| coverage at 90% precision, supported − HSRL soft | MHIST official, 10 draws | +3.39 | 8/10 | 0.109 | descriptive |
+
+**Agreement with a pathologist panel (MHIST official split).** Each model is compared with the majority of six of the
+seven pathologists, averaged over which one is left out; a 3–3 tie counts half. The left-out pathologist, scored the
+same way, agrees on 78.1% (§12.17). HSRL 76.7, HSRL soft 76.6, supported 77.8, interval 78.2, supervised soft 77.7.
+Interval − HSRL: +1.47 (7/10, p = 0.34), within rerun noise (§12.13). So the plan brings HSRL to about the level of a
+single pathologist, without a significant gain.
+
+**Collapse in one run.** Gleason fold 0 seed 0, feature spread on validation images relative to before training:
+HSRL drops below 0.1 at epoch 6, bottoms out at 0.04 and recovers only at epochs 28–29 (0.12, 0.39); supported
+ordering collapses too (below 0.1 at epochs 7–16, lowest 0.07) and escapes at epoch 19 (1.23); the interval loss stays
+at 2.2–2.5 from the first epoch on. Values in
+[plan_forest_summary/collapse_f0s0.csv](plan_forest_summary/collapse_f0s0.csv).
+
+**Formal results, re-checked 2026-12-11** (`analysis/proof_checks.py`): vote bounds (up to 7 pathologists), the
+certificate's soundness and completeness and joint ≤ pairwise (up to 5): 0 violations. Joint < pairwise never occurs
+with at most two split-vote images (0 of 3,312 cases) and occurs in 1,652 of 3,462 cases with three or four.
+
+---
+
+## 19. ADDITIONAL ANALYSIS (not part of the professor's plan): flagging disputed images and agreement with a pathologist panel (D60 part B)
+
+> **Separate from the professor's plan** (SEPARATION RULE). No training. Chosen on 2026-12-11 after the D59 results
+> were known: exploratory, not pre-registered. MHIST official split, draws 0–9, final models; test votes only score.
+> Tables in [flagging_summary/report.md](flagging_summary/report.md); recorded in ASSUMPTIONS D60.
+
+**Which images does a model doubt?** Rank the test images by the model's confidence and ask how well low confidence
+picks out the images the pathologists split 4–3 (AUROC; 0.5 = chance). A temperature cannot change this ranking
+(checked: largest change 1.9e-5 under T = 2, 4, 8), so this is something D58's free temperature fix does not give.
+
+| method | flags 4–3 images | flags any disputed image | agrees with the other six | confidence on 4–3 |
+|---|---|---|---|---|
+| VoteMatch, soft targets | **0.704** | **0.686** | **82.4** | 74.9% |
+| VoteMatch, + unsure-image term | 0.684 | 0.664 | 79.5 | 65.7% |
+| FixMatch+ | 0.646 | 0.621 | 80.7 | 91.8% |
+| FixMatch | 0.639 | 0.617 | 79.9 | 93.0% |
+| HSRL, soft Stage II | 0.602 | 0.604 | 76.6 | 78.5% |
+| supervised, soft targets | 0.673 | 0.654 | 77.7 | 66.4% |
+| a single pathologist | | | 78.1 | |
+
+VoteMatch (vm_soft) − FixMatch+: 4–3 flag AUROC +0.058 (10/10, p = 0.002), any disputed image +0.065 (9/10,
+p = 0.021), panel agreement +1.7 (8/10, p = 0.11, not established).
+
+**Reading.**
+- Training on vote shares changes which images the model doubts, not only how sure it is overall. Soft-label
+  supervised training shows the same direction (any disputed image 0.654 vs FixMatch+ 0.621, 9/10), so the gain comes
+  with the vote-share targets rather than with VoteMatch alone.
+- With 10% of the labels, FixMatch, FixMatch+ and VoteMatch agree with a panel of pathologists more often than a single
+  pathologist does (79.9, 80.7, 82.4 vs 78.1). This is agreement with the majority of the pathologists, not with a
+  true diagnosis.
+- Example images for the slides (draw 0, typical by a fixed rule): MHIST_alr (7–0 HP), MHIST_cbg (7–0 SSA), MHIST_cus
+  (4–3; FixMatch+ 99% sure, VoteMatch 79%).
+
+**Separation.** Code `analysis/flagging_check.py`; results only in `results/flagging_summary/`; no plan summary reads
+them. Reported only here, in ASSUMPTIONS D60 and on slides headed "Additional experiment".
+
+---
+
+## 20. ADDITIONAL EXPERIMENT (not part of the professor's plan): VoteMatch on the paper-like protocol (D61)
+
+> **Separate from the professor's plan** (SEPARATION RULE). Pre-registered in [ASSUMPTIONS.md](../ASSUMPTIONS.md) D61
+> before any run. Tables in [votematch_rs_summary/verdict.md](votematch_rs_summary/verdict.md) and
+> [votematch_rs_summary/per_draw.csv](votematch_rs_summary/per_draw.csv). Run 2026-12-12 01:01–03:05; 5/5 runs, each
+> the full 3,600 steps. The summary matches every run's own `metrics.json` exactly.
+
+**What was tested.** §17's vm_soft (FixMatch+ trained towards the labelled images' vote shares) on the paper-like
+protocol of §15: random split, 10% of all images labelled (315 labelled, 1,642 unlabelled, 977 test), draws 0–4.
+Paired with §15's paper-like FixMatch+ on the same draws and seeds; only the labelled targets differ.
+
+| method (paper-like protocol, 5 draws) | accuracy | SD | range | bal acc | soft Brier | confident on 4–3 | flags 4–3 (AUROC) |
+|---|---|---|---|---|---|---|---|
+| VoteMatch, soft targets (D61) | 85.9 | 1.3 | 84.6–87.9 | 82.9 | **0.054** | 74.8% | **0.749** |
+| FixMatch+ (D57) | **86.4** | 0.9 | 85.6–87.5 | **83.9** | 0.087 | 93.3% | 0.689 |
+| FixMatch (D55) | 85.4 | 1.0 | 84.2–87.0 | 81.9 | 0.094 | 94.3% | 0.676 |
+| HSRL, paper settings (D48) | 83.8 | 2.0 | 81.0–86.4 | 80.1 | 0.083 | 88.1% | 0.663 |
+| the paper's HSRL (its own test set) | 86.18 | | | | | | |
+
+**Pre-registered readings** (VoteMatch − FixMatch+, paired over 5 draws):
+- V1 (primary) accuracy: −0.51 [−1.52, +0.49], higher in 1/5 (one tie), p = 0.63: **no**.
+- V2 balanced accuracy: −1.06 [−3.48, +1.36], 2/5, p = 1.00: no.
+- V3 the paper's 86.18% (descriptive): **level with it**, 85.92% (2/5 draws above).
+
+**Reading.**
+- **The accuracy gain from the official split does not carry over.** On the official split vm_soft was +1.7 accuracy
+  and +1.8 balanced accuracy above FixMatch+ (§17); here it is −0.5 and −1.1. Neither result is established (10 and
+  5 draws). Taken together, soft targets do not change accuracy reliably; FixMatch+ remains the most accurate method
+  on this protocol.
+- **What carries over is how the model doubts.** As on the official split: the soft Brier against the vote share is
+  lower in 5/5 draws (−0.034), confidence on 4–3 images falls from 93% to 75% (5/5), and low confidence picks out the
+  4–3 images better (AUROC +0.060, 5/5). With 5 draws, the smallest possible p is 0.0625.
+- Against HSRL with the paper's settings on the same draws: +2.15 accuracy, 5/5 draws.
+- **Not established and not claimed:** that VoteMatch is more accurate than FixMatch+, or that it beats the paper's
+  86.18% (a different test set).
+
+**Separation.** Code: the `votematch_rs` parts of `scripts/run_queue.py`, `analysis/votematch_rs_check.py`,
+`scripts/chain_d61_d62.py`, `tests/test_d61_d62.py`. Results only in `results/votematch/*_vm_soft_rs` and
+`results/votematch_rs_summary/`; no plan summary reads them. Reported only here, in ASSUMPTIONS D61 and on slides
+headed "Additional experiment".
+
+---
+
+## 21. ADDITIONAL ANALYSIS (no training; not part of the professor's plan): robustness to synthetic image shifts (D62)
+
+> **Separate from the professor's plan** (SEPARATION RULE). Pre-registered in [ASSUMPTIONS.md](../ASSUMPTIONS.md) D62
+> before any model was run. Tables in [robustness_summary/verdict.md](robustness_summary/verdict.md),
+> [per_condition.csv](robustness_summary/per_condition.csv) and [per_draw.csv](robustness_summary/per_draw.csv).
+> Run 2026-12-12 03:06–03:19 (80 saved models × 10 conditions × 977 test images). **The shifts are synthetic changes of
+> the MHIST test images, not images from another hospital or scanner.**
+
+**Question.** Peterson et al. (2019) report that training on the human vote distribution makes models more robust
+under distribution shift. Does it hold for the vote-trained models here?
+
+**Set-up.** Each of the 80 official-split models (8 methods × draws 0–9) predicts on the clean test set and on 9
+shifted copies: stain changes (HED deconvolution), colour changes (brightness, contrast, saturation, hue) and
+Gaussian blur (σ = 0.5 / 1 / 2 px), three levels each. The clean condition reproduces the saved results: largest
+balanced-accuracy change for one model 0.55 points, mean change below 0.11 for every method (bf16 rounding; at most 5
+of 977 predictions change per model).
+
+| method (10 draws) | clean bal acc | shifted bal acc | drop | clean NLL | shifted NLL | confident under shift |
+|---|---|---|---|---|---|---|
+| VoteMatch, soft targets | **81.5** | **76.7** | 4.8 | **0.42** | 0.50 | 86% |
+| VoteMatch, + unsure-image term | 76.9 | 72.5 | 4.4 | 0.45 | **0.48** | 75% |
+| FixMatch+ | 79.7 | 74.9 | 4.7 | 0.74 | 0.86 | 95% |
+| FixMatch | 78.3 | 73.3 | 4.9 | 0.86 | 0.99 | 95% |
+| supervised, soft targets | 76.3 | 70.3 | 6.0 | 0.47 | 0.51 | 74% |
+| supervised, hard targets | 75.0 | 69.4 | 5.6 | 0.72 | 0.80 | 91% |
+| HSRL, soft Stage II | 76.8 | 70.4 | 6.4 | 0.54 | 0.57 | 81% |
+| HSRL | 74.7 | 68.2 | 6.5 | 0.59 | 0.68 | 89% |
+
+By family (drop in balanced accuracy, VoteMatch soft / FixMatch+): stain 0.5 / 0.2, colour 1.3 / 0.9, blur 12.6 / 13.1.
+Stain and colour changes cost every method little (at most 4.5 points); the two stronger blur levels cost all of them
+14–26 points.
+
+**Pre-registered readings** (paired over 10 draws; shifted = mean of the 9 shifted conditions):
+
+| pair | R1 smaller drop | R2 shifted bal acc | R3 shifted NLL |
+|---|---|---|---|
+| VoteMatch soft − FixMatch+ (primary) | no: +0.05 (5/10) | no: +1.79 (6/10) | **PASS**: −0.36 (10/10, p = 0.002) |
+| supervised soft − hard | no: +0.43 | no: +0.85 | **PASS**: −0.29 (10/10, p = 0.002) |
+| HSRL soft − hard | no: −0.06 | **PASS**: +2.19 (10/10, p = 0.002) | **PASS**: −0.11 (9/10, p = 0.021) |
+
+**Verdict by the pre-registered rule: supported on these synthetic shifts**, through R3 (lower NLL in the primary pair
+and in both secondary pairs).
+
+**Reading.**
+- **Vote-trained models are not more robust in accuracy.** They lose as much balanced accuracy under the shifts as the
+  same method with hard targets (R1: no in all three pairs). Where they are ahead under shift, they were already ahead
+  on clean images.
+- **The NLL advantage is mostly better calibration, kept under shift.** VoteMatch − FixMatch+ NLL is −0.32 on clean
+  images and −0.36 under shift; supervised soft − hard −0.25 and −0.29; HSRL soft − hard −0.04 and −0.11. The gap
+  widens a little under shift in every pair, so soft targets keep their calibration advantage when the images change,
+  but most of it is present before any shift.
+- **No model signals the heavy blur.** At σ = 2 px every model falls to 50–57 balanced accuracy, yet confidence does
+  not fall: FixMatch+ is 96% confident at 66% accuracy, VoteMatch 89% at 68%, soft-target supervised 77% at 64%. Soft
+  targets lower the overconfidence but do not remove it.
+- In Peterson's terms: confirmed for calibration (NLL) on these shifts, not for accuracy. A test on images from a
+  second hospital would be needed for the clinical claim.
+
+**Separation.** Code: `analysis/robustness_check.py`, `scripts/chain_d61_d62.py`, `tests/test_d61_d62.py`.
+Predictions only in `results/robustness/` (gitignored: it holds a cache of corrupted MHIST images); readings in
+`results/robustness_summary/`. No plan summary reads them. Reported only here, in ASSUMPTIONS D62 and on slides headed
+"Additional analysis".
